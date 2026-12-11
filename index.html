@@ -197,7 +197,7 @@
     padding:20px; margin-bottom:14px;
   }
   .card-title{
-    display:flex; align-items:center; gap:9px; margin:0 0 4px;
+    display:flex; align-items:center; flex-wrap:wrap; gap:9px; row-gap:6px; margin:0 0 4px;
     font-size:15.5px; font-weight:800; letter-spacing:-.03em; color:var(--ink);
   }
   .card-title > .ic:first-child{
@@ -565,6 +565,26 @@
   .handler-tools.on{display:flex;}
   .handler-tools .btn{padding:9px 12px; font-size:12.5px; border-radius:10px;}
 
+  /* ---------- 담당자 부재중 ---------- */
+  #absentBtn.absent-set{
+    border-color:#F3C2C2; color:#B01E1E; font-weight:800;
+    background:linear-gradient(180deg,#FFF8F8,#FDECEC);
+  }
+  #absentBtn.absent-set:hover{background:#FCE3E3;}
+  #absentBtn.absent-back{
+    border-color:#B7E3C5; color:#15803D; font-weight:800;
+    background:linear-gradient(180deg,#F1FBF4,#E5F7EB);
+  }
+  #absentBtn.absent-back:hover{background:#DCF3E5;}
+  /* 수리 요청 등록 제목 옆 빨간 안내 — 부재중일 때만 보인다 */
+  .absent-note{
+    flex:0 1 auto; max-width:100%;
+    color:var(--danger); font-size:12.5px; font-weight:800; line-height:1.45; letter-spacing:-.02em;
+    background:linear-gradient(180deg,#FFF7F7,#FEF1F1); border:1px solid #F8D2D2; border-radius:10px;
+    padding:4px 9px; word-break:keep-all;
+  }
+  .absent-note[hidden]{display:none !important;}
+
   /* ---------- 요청 카드 ---------- */
   .req{
     position:relative; overflow:hidden;
@@ -885,7 +905,7 @@
       </div>
 
       <form class="card" id="requestForm" autocomplete="on">
-        <h2 class="card-title"><span class="ic" data-ic="edit"></span>수리 요청 등록</h2>
+        <h2 class="card-title"><span class="ic" data-ic="edit"></span>수리 요청 등록<span class="absent-note" id="absentNote" hidden>오늘은 담당자가 없습니다. 입력해주시면 확인한 후에 처리할께요</span></h2>
         <p class="hint">고장 난 곳과 내용을 적어 주시면 시설주무관님께 바로 전달됩니다.</p>
 
         <div class="form-grid">
@@ -961,6 +981,7 @@
           <span id="handlerHint"></span>
         </div>
         <div class="handler-tools" id="handlerTools">
+          <button class="btn absent-set" type="button" id="absentBtn" aria-pressed="false"></button>
           <button class="btn" type="button" id="csvBtn"><span class="ic" data-ic="download"></span>CSV 내보내기</button>
           <button class="btn" type="button" id="printBtn"><span class="ic" data-ic="printer"></span>A4 인쇄</button>
           <button class="btn" type="button" id="refreshBtn"><span class="ic" data-ic="refresh"></span>새로고침</button>
@@ -1006,6 +1027,7 @@
     pin: 'mcr.pin',
     who: 'mcr.who',
     demo: 'mcr.demo.items',
+    absent: 'mcr.demo.absent',
     tab: 'mcr.tab',
     my: 'mcr.myids'
   };
@@ -1243,6 +1265,8 @@
     q: '',
     handler: false,
     pin: '',
+    absent: false,
+    absentBusy: false,
     loading: false,
     lastError: '',
     tab: 'request'
@@ -1459,6 +1483,7 @@
       listSeq++;
       state.items = sortItems(demoRead());
       state.counts = computeCounts(state.items);
+      state.absent = String(lsGet(LS.absent, '') || '') === 'true';
       state.lastError = '';
       render();
       return Promise.resolve();
@@ -1477,6 +1502,7 @@
       }
       state.items = Array.isArray(r.items) ? r.items : [];
       state.counts = r.counts || computeCounts(state.items);
+      state.absent = r.absent === true;
       state.lastError = '';
       showErrBanner('');
       render();
@@ -1525,6 +1551,7 @@
   function render() {
     updateDemoBanner();
     renderHeaderMode();
+    renderAbsent();
     var admin = isAdmin();
     $('tabBtnList').hidden = !admin;
     document.querySelector('.tabs').hidden = !admin;   // 잠금 때는 탭바 없이 요청 화면만
@@ -1561,7 +1588,60 @@
       b.setAttribute('title', '담당자 모드 켜기 (비밀번호 필요)');
     }
     $('handlerTools').className = 'handler-tools' + (state.handler ? ' on' : '');
-    $('handlerHint').textContent = state.handler ? '담당자 모드' : '';
+    $('handlerHint').textContent = state.handler ? ('담당자 모드' + (state.absent ? ' · 부재중 안내 중' : '')) : '';
+  }
+
+  /* ---------------- 담당자 부재중 안내 ---------------- */
+  // 서버(스크립트 속성)에 저장된 값을 모든 기기가 같이 본다. ?demo=1 에서는 이 기기 저장소만 쓴다.
+  function renderAbsent() {
+    var note = $('absentNote');
+    if (note) note.hidden = !state.absent;
+    var b = $('absentBtn');
+    if (!b) return;
+    if (state.absent) {
+      b.className = 'btn absent-back';
+      b.innerHTML = ic('checkCircle') + '담당자 복귀';
+      b.setAttribute('title', '복귀하면 빨간 안내가 사라집니다');
+    } else {
+      b.className = 'btn absent-set';
+      b.innerHTML = ic('alert') + '오늘은 담당자가 없습니다';
+      b.setAttribute('title', '오늘 시설 담당자가 없을 때 교직원 화면에 안내를 띄웁니다');
+    }
+    b.setAttribute('aria-pressed', state.absent ? 'true' : 'false');
+    b.disabled = !!state.absentBusy;
+  }
+
+  function applyAbsent(next, quiet) {
+    state.absent = !!next;
+    render();
+    if (quiet) return;
+    toast(state.absent
+      ? '오늘은 담당자가 없습니다 — 교직원 화면에 안내를 띄웠습니다.'
+      : '담당자 복귀 — 안내 문구를 내렸습니다.');
+  }
+
+  function setAbsent(next) {
+    if (state.absentBusy) return;
+    if (isDemo()) {
+      lsSet(LS.absent, next ? 'true' : '');
+      applyAbsent(next);
+      return;
+    }
+    state.absentBusy = true;
+    renderAbsent();
+    apiPostAt(scriptUrl(), { action: 'setAbsent', pin: state.pin, absent: !!next }).then(function (r) {
+      state.absentBusy = false;
+      if (r && r.ok === true) {
+        applyAbsent(r.absent === true);
+      } else {
+        renderAbsent();
+        toast(errText(r), true);
+      }
+    }).catch(function (e) {
+      state.absentBusy = false;
+      renderAbsent();
+      toast(e && e.message === 'NO_URL' ? ERR.NO_URL : ERR.NETWORK, true);
+    });
   }
 
   /* ---------------- 내 요청 ---------------- */
@@ -2343,6 +2423,10 @@
     }, 160);
   });
   $('refreshBtn').addEventListener('click', function () { loadList(); toast('새로고침했습니다.'); });
+  $('absentBtn').addEventListener('click', function () {
+    if (!isAdmin()) { toast('부재중 안내는 담당자 모드에서만 바꿀 수 있습니다.', true); return; }
+    setAbsent(!state.absent);
+  });
   $('errRetryBtn').addEventListener('click', function () { loadList(); });
 
   /* =========================================================
