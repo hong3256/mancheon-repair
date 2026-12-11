@@ -164,6 +164,10 @@
     transition:background .18s,color .18s;
   }
   .tab.active .cnt{background:linear-gradient(180deg,#B9E62E,#9ED01A); color:#12300A;}
+  /* 담당자 잠금: 인증 전에는 '접수 현황' 탭과 탭바 자체를 감춘다 */
+  .tabs[hidden]{display:none !important;}
+  .tab[hidden]{display:none !important;}
+  .btn[hidden]{display:none !important;}
 
   main{padding:6px 16px 0; max-width:848px; margin:0 auto;}
 
@@ -658,6 +662,8 @@
     transition:box-shadow .14s, transform .1s;
   }
   .myrow:hover{box-shadow:0 1px 2px rgba(11,21,38,.03), 0 14px 26px -20px rgba(11,59,140,.75);}
+  .myrow.is-static{cursor:default;}
+  .myrow.is-static:hover{box-shadow:0 1px 2px rgba(11,21,38,.03), 0 10px 22px -22px rgba(11,59,140,.7);}
   .myrow::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c);}
   .myrow.s-접수대기{--c:linear-gradient(180deg,#FFF300,#FFC900); background:linear-gradient(180deg,#FFFCEC,#fff);}
   .myrow.s-수리중{--c:var(--doing-dot);}
@@ -833,7 +839,7 @@
       <button class="tab active" id="tabBtnRequest" type="button" data-tab="request">
         <span class="ic" data-ic="edit"></span>수리 요청
       </button>
-      <button class="tab" id="tabBtnList" type="button" data-tab="list">
+      <button class="tab" id="tabBtnList" type="button" data-tab="list" hidden>
         <span class="ic" data-ic="list"></span>접수 현황 <span class="cnt" id="tabCount">0</span>
       </button>
     </div>
@@ -865,7 +871,7 @@
 
       <div class="card mypanel" id="myPanel" hidden>
         <h2 class="card-title"><span class="ic" data-ic="clock"></span>내 요청 현황 <span class="pill" id="myPanelCnt">0</span></h2>
-        <p class="hint">이 기기에서 등록한 요청입니다. 수리완료·BTL 전달 결과가 여기에 바로 표시됩니다.</p>
+        <p class="hint" id="myPanelHint">이 기기에서 등록한 요청입니다. 수리완료·BTL 전달 결과가 여기에 바로 표시됩니다.</p>
         <div id="myList"></div>
         <button class="btn block" type="button" id="myGoList"><span class="ic" data-ic="star"></span>접수 현황에서 내 요청만 보기</button>
       </div>
@@ -957,7 +963,7 @@
   </main>
 
   <footer class="foot">
-    만천초등학교 행정실 · 시설 수리 요청<br>문의는 행정실(시설담당 3114)로 연락주세요
+    만천초등학교 행정실 · 시설 수리 요청<br>문의는 행정실 시설담당 선생님께 연락해 주세요
   </footer>
 </div>
 
@@ -1496,15 +1502,40 @@
     });
   }
 
+  // 담당자(시설주무관) 인증 여부 — 이 값이 false 이면 전체 접수 현황은 화면에 그리지 않는다.
+  function isAdmin() { return !!state.handler; }
+
+  // 이 기기에 저장된 본인 접수 ID(myIds)에 해당하는 건만 돌려준다.
+  // 잠금 상태에서는 이름 매칭을 쓰지 않으므로, myIds 가 비어 있으면 항상 빈 배열이다.
+  function mySavedItems() {
+    var ids = myIds();
+    if (!ids.length) return [];
+    return state.items.filter(function (it) { return ids.indexOf(it.id) >= 0; });
+  }
+
   function render() {
     updateDemoBanner();
     renderHeaderMode();
-    renderStats();
-    renderFilters();
-    renderList();
+    var admin = isAdmin();
+    $('tabBtnList').hidden = !admin;
+    document.querySelector('.tabs').hidden = !admin;   // 잠금 때는 탭바 없이 요청 화면만
+    if (admin) {
+      renderStats();
+      renderFilters();
+      renderList();
+      $('tabCount').textContent = String(state.counts['전체'] || state.items.length || 0);
+      renderMeta();
+    } else {
+      // 잠금 상태: 요약 타일·검색·목록을 DOM에서도 비운다(다른 교직원 요청이 남지 않게).
+      $('stats').innerHTML = '';
+      $('filterChips').innerHTML = '';
+      $('cards').innerHTML = '';
+      $('tabCount').textContent = '';
+      $('listMeta').textContent = '';
+      $('handlerHint').textContent = '';
+    }
     renderMyPanel();
-    $('tabCount').textContent = String(state.counts['전체'] || state.items.length || 0);
-    renderMeta();
+    renderSuccessBtn();
   }
 
   function renderHeaderMode() {
@@ -1584,7 +1615,12 @@
 
   function renderMyPanel() {
     var panel = $('myPanel');
-    var mine = myItems();
+    var admin = isAdmin();
+    var mine = admin ? myItems() : mySavedItems();
+    $('myGoList').hidden = !admin;                       // '접수 현황에서 내 요청만 보기'는 담당자 모드에서만
+    $('myPanelHint').textContent = admin
+      ? '이 기기에서 등록한 요청입니다. 수리완료·BTL 전달 결과가 여기에 바로 표시됩니다.'
+      : '이 기기에서 등록한 요청만 표시됩니다. 담당자가 처리한 결과(수리완료·BTL 전달)가 여기에 바로 나타납니다.';
     if (!mine.length) { panel.hidden = true; return; }
     panel.hidden = false;
     $('myPanelCnt').textContent = String(mine.length);
@@ -1607,18 +1643,23 @@
         var res = '';
         if (it.status === '수리완료') res = '<div class="res done">' + ic('checkCircle') + '수리 완료되었습니다' + (note ? '' : ' (메모 없음)') + '</div>';
         if (it.status === 'BTL전달') res = '<div class="res btl">' + ic('building') + 'BTL 의견을 전달했습니다</div>';
-        return '<button type="button" class="myrow s-' + esc(it.status) + '" data-mygoto="' + esc(it.id) + '">' +
+        return (admin
+          ? '<button type="button" class="myrow s-' + esc(it.status) + '" data-mygoto="' + esc(it.id) + '">'
+          : '<div class="myrow is-static s-' + esc(it.status) + '">') +
           '<div class="myrow-top">' + statusBadge(it.status) +
           '<span class="myrow-loc">' + esc(it.location) + '</span>' +
           '<span class="myrow-when">' + esc(when) + '</span></div>' +
           res +
           (note ? '<div class="myrow-note">' + esc(note) + '</div>' : '') +
-          '</button>';
+          (admin ? '</button>' : '</div>');
       }).join('') +
-      (mine.length > 5 ? '<div class="empty-sm">최근 5건만 표시합니다. 전체는 아래 버튼으로 확인하세요.</div>' : '');
+      (mine.length > 5
+        ? '<div class="empty-sm">최근 5건만 표시합니다.' + (admin ? ' 전체는 아래 버튼으로 확인하세요.' : '') + '</div>'
+        : '');
   }
 
   function renderMeta() {
+    if (!isAdmin()) { $('listMeta').textContent = ''; return; }
     var arr = filtered();
     var txt;
     if (state.loading) txt = '불러오는 중…';
@@ -1725,6 +1766,8 @@
      탭
      ========================================================= */
   function setTab(name) {
+    // 잠금 상태에서는 '접수 현황' 탭으로 건너뛰지 않고 비밀번호 창을 띄운다.
+    if (name === 'list' && !isAdmin()) { askPin(); return; }
     state.tab = name;
     lsSet(LS.tab, name);
     $('tabRequest').hidden = name !== 'request';
@@ -1977,8 +2020,20 @@
 
   $('successGoList').addEventListener('click', function () {
     $('successBox').hidden = true;
+    if (!isAdmin()) {
+      // 잠금 상태에서는 본인 요청 현황으로만 안내한다.
+      var p = $('myPanel');
+      if (p && !p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     setTab('list');
   });
+
+  function renderSuccessBtn() {
+    var b = $('successGoList');
+    if (!b) return;
+    b.innerHTML = isAdmin() ? ic('list') + '접수 현황 보기' : ic('clock') + '내 요청 확인';
+  }
 
   $('myGoList').addEventListener('click', function () {
     state.filter = MY_FILTER;
@@ -1987,12 +2042,14 @@
   $('myList').addEventListener('click', function (e) {
     var row = e.target.closest('.myrow');
     if (!row) return;
+    var goId = row.getAttribute('data-mygoto');
+    if (!goId) return;                       // 잠금 상태의 본인 요청 카드(잠금이면 이동 없음)
     state.filter = MY_FILTER;
     state.q = '';
     $('search').value = '';
     setTab('list');
     setTimeout(function () {
-      var card = document.getElementById('card-' + row.getAttribute('data-mygoto'));
+      var card = document.getElementById('card-' + goId);
       if (card) {
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         card.style.outline = '3px solid rgba(15,61,145,.28)';
@@ -2013,30 +2070,14 @@
     return ('00000000' + h.toString(16)).slice(-8);
   }
 
-  $('modeBtn').addEventListener('click', function () {
-    if (state.handler) {
-      openModal({
-        title: ic('unlock') + '담당자 모드를 끌까요?',
-        sub: '끄면 처리 버튼이 숨겨집니다. 목록은 계속 볼 수 있습니다.',
-        actions: [
-          { label: '취소', cls: 'ghost' },
-          { label: '모드 끄기', cls: 'primary', onClick: function () {
-            state.handler = false;
-            state.pin = '';
-            lsDel(LS.pin);
-            closeModal();
-            render();
-            toast('담당자 모드를 껐습니다.');
-          } }
-        ]
-      });
-      return;
-    }
+  // 담당자 비밀번호 입력창 — 헤더 버튼과 '접수 현황' 탭이 함께 쓴다.
+  function askPin() {
+    if (document.getElementById('pinInput')) return;   // 이미 떠 있음
     openModal({
       title: ic('lock') + '담당자 모드',
-      sub: '시설 담당자 비밀번호를 입력하면 처리 버튼이 나타납니다.',
+      sub: '시설 담당자 비밀번호를 입력하면 전체 접수 현황과 처리 버튼이 나타납니다.',
       body: '<input class="input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="비밀번호">' +
-        '<p class="pin-hint">한 번 입력하면 이 기기에서는 로그아웃할 때까지 유지됩니다.</p>',
+        '<p class="pin-hint">한 번 입력하면 이 기기에서는 담당자 모드를 끝낼 때까지 유지됩니다.</p>',
       actions: [
         { label: '취소', cls: 'ghost' },
         { label: '들어가기', cls: 'primary', onClick: submitPin }
@@ -2048,6 +2089,32 @@
         if (ev.key === 'Enter') { ev.preventDefault(); submitPin(); }
       });
     }
+  }
+
+  $('modeBtn').addEventListener('click', function () {
+    if (state.handler) {
+      openModal({
+        title: ic('unlock') + '담당자 모드를 끌까요?',
+        sub: '끄면 전체 접수 현황이 다시 잠기고 처리 버튼도 사라집니다.',
+        actions: [
+          { label: '취소', cls: 'ghost' },
+          { label: '모드 끄기', cls: 'primary', onClick: function () {
+            state.handler = false;
+            state.pin = '';
+            lsDel(LS.pin);
+            closeModal();
+            state.filter = '전체';
+            state.q = '';
+            $('search').value = '';
+            render();
+            setTab('request');
+            toast('담당자 모드를 껐습니다.');
+          } }
+        ]
+      });
+      return;
+    }
+    askPin();
   });
 
   function submitPin() {
@@ -2062,8 +2129,12 @@
       state.pin = pin;
       lsSet(LS.pin, pin);
       closeModal();
+      state.filter = '전체';
+      state.q = '';
+      $('search').value = '';
       render();
-      toast('담당자 모드로 전환했습니다.');
+      setTab('list');          // 인증되면 자동으로 전체 접수 현황으로 이동
+      toast('담당자 모드로 전환했습니다. 전체 접수 현황을 볼 수 있습니다.');
     };
     var bad = function (msg) {
       Array.prototype.forEach.call(actBtns, function (b) { b.disabled = false; });
@@ -2274,6 +2345,7 @@
     return s;
   }
   $('csvBtn').addEventListener('click', function () {
+    if (!isAdmin()) { toast('CSV 내보내기는 담당자 모드에서만 됩니다.', true); return; }
     var rows = [['접수번호', '접수일시', '요청자', '소속/학년반', '연락처', '고장 위치', '긴급도', '고장 내용', '상태', '처리 메모', 'BTL 의견', '완료일시']];
     filtered().forEach(function (it) {
       rows.push([it.id, fmtStampFull(it.created_at), it.requester, it.department, it.contact, it.location, it.urgency,
@@ -2293,11 +2365,14 @@
   });
 
   function buildPrint() {
-    var arr = filtered();
+    // 잠금 상태에서는 본인 요청만 인쇄한다(브라우저 Ctrl+P 포함).
+    var admin = isAdmin();
+    var arr = admin ? filtered() : mySavedItems();
+    var scope = admin ? (state.filter === '전체' ? '전체' : state.filter) : '내 요청';
     var d = new Date();
     var head = '<h1>만천초등학교 시설 수리 요청 현황</h1>' +
-      '<div class="pmeta">' + fmtDateOnly(d) + ' 기준 · ' + (state.filter === '전체' ? '전체' : state.filter) +
-      (state.q ? ' · 검색어 “' + esc(state.q) + '”' : '') + ' · ' + arr.length + '건</div>';
+      '<div class="pmeta">' + fmtDateOnly(d) + ' 기준 · ' + scope +
+      (admin && state.q ? ' · 검색어 “' + esc(state.q) + '”' : '') + ' · ' + arr.length + '건</div>';
     var rows = arr.map(function (it, i) {
       var note = [];
       if (it.handler_note) note.push('처리: ' + esc(it.handler_note));
@@ -2416,16 +2491,17 @@
     var savedPin = String(lsGet(LS.pin, '') || '');
     if (savedPin) { state.handler = true; state.pin = savedPin; }
     var tab = lsGet(LS.tab, 'request');
-    state.tab = tab === 'list' ? 'list' : 'request';
+    state.tab = (tab === 'list' && isAdmin()) ? 'list' : 'request';
     render();
     setTab(state.tab);
     loadList({ silent: true });
 
     // 화면을 보고 있을 때만 2분마다 조용히 새로고침
+    // (잠금 상태에서는 본인 요청의 처리 결과가 바뀌는 걸 바로 볼 수 있게 계속 받아 온다)
     setInterval(function () {
       if (document.visibilityState !== 'visible') return;
       if (!$('modal').hidden) return;
-      if (state.tab !== 'list') return;
+      if (isAdmin() && state.tab !== 'list') return;
       loadList({ silent: true });
     }, 120000);
   }
