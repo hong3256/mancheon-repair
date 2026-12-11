@@ -286,6 +286,7 @@
   .note .nt .ic{width:12px; height:12px;}
   .note.handler{background:#F4F8FF; border:1px solid #DEE9FA; color:#1E3A8A;}
   .note.btl{background:#FAF5FF; border:1px solid #EEDDFE; color:#6B21A8;}
+  .req.is-busy{opacity:.5; pointer-events:none; transition:opacity .15s;}
   .req.mine-resolved.s-수리완료{background:linear-gradient(180deg,#F6FDF9,#fff 60%);}
   .req.mine-resolved.s-BTL전달{background:linear-gradient(180deg,#FCF8FF,#fff 60%);}
   .req-actions{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:12px; padding-top:12px; border-top:1px solid #EEF2F7;}
@@ -1517,6 +1518,9 @@
             toast('삭제했습니다.');
             return;
           }
+          var cardEl = document.getElementById('card-' + id);
+          if (cardEl) cardEl.classList.add('is-busy');   // 지우는 동안 카드를 흐리게
+          var undoBusy = function () { if (cardEl) cardEl.classList.remove('is-busy'); };
           apiPostAt(scriptUrl(), { action: 'delete', pin: state.pin, id: id }).then(function (r) {
             if (r && r.ok === true) {
               removeItemLocal(id);          // 서버 응답 직후 화면에서 바로 제거
@@ -1526,9 +1530,11 @@
               removeItemLocal(id);
               toast('이미 삭제된 요청입니다.');
             } else {
+              undoBusy();
               toast(errText(r), true);
             }
           }).catch(function (e) {
+            undoBusy();
             toast(e && e.message === 'NO_URL' ? ERR.NO_URL : ERR.NETWORK, true);
           });
         });
