@@ -693,6 +693,14 @@
   .loading{text-align:center; color:var(--ink-3); font-size:13px; padding:32px 0;}
 
   .foot{text-align:center; font-size:11px; color:#A3AEBE; padding:26px 18px 0; line-height:1.7;}
+  .foot-made{
+    display:block; margin-top:9px; font-size:10.5px; font-weight:700; letter-spacing:-.01em;
+    color:#B3BDCC;
+  }
+  .foot-made::before{
+    content:""; display:block; width:26px; height:1px; margin:0 auto 8px;
+    background:linear-gradient(90deg, rgba(163,174,190,0), #C7D1DF, rgba(163,174,190,0));
+  }
 
   /* ---------- 모달 ---------- */
   .modal{
@@ -964,6 +972,7 @@
 
   <footer class="foot">
     만천초등학교 행정실 · 시설 수리 요청<br>문의는 행정실 시설담당 선생님께 연락해 주세요
+    <span class="foot-made">만든이 이진홍&amp;피클</span>
   </footer>
 </div>
 
