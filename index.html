@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>만천초등학교 시설 수리 요청</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --line:#e3e8f0; --ink:#1f2937; --ink2:#5b6472; --ink3:#8b94a3;
+    --primary:#1d4ed8; --primary-d:#1739a8; --primary-soft:#e8efff;
+    --wait:#b45309; --wait-bg:#fff4e2;
+    --doing:#1d4ed8; --doing-bg:#e8f0ff;
+    --done:#15803d; --done-bg:#e7f7ee;
+    --btl:#7e22ce; --btl-bg:#f4e9ff;
+    --urgent:#c2410c; --urgent-bg:#ffede4;
+    --danger:#dc2626;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.06), 0 6px 18px rgba(16,24,40,.05);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",Roboto,sans-serif;
+    font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%;
+  }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  button{cursor:pointer;}
+  .app{max-width:860px; margin:0 auto; padding:0 0 40px;}
+
+  /* ---------- 상단 ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30; background:#fff;
+    border-bottom:1px solid var(--line);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px)*0);
+  }
+  .topbar-in{display:flex; align-items:center; gap:10px;}
+  .brand{display:flex; align-items:center; gap:9px; min-width:0; flex:1;}
+  .brand .mark{
+    width:36px; height:36px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(160deg,#2563eb,#1e40af); color:#fff; font-size:19px;
+    box-shadow:0 4px 10px rgba(37,99,235,.28);
+  }
+  .brand h1{font-size:clamp(13.5px,3.55vw,16px); margin:0; line-height:1.25; letter-spacing:-.3px; word-break:keep-all;}
+  .brand p{margin:1px 0 0; font-size:11.5px; color:var(--ink3);}
+  .icon-btn{
+    border:1px solid var(--line); background:#fff; border-radius:10px;
+    width:36px; height:36px; display:grid; place-items:center; font-size:16px; color:var(--ink2);
+  }
+  .icon-btn:active{background:#f1f4f9;}
+  .mode-btn{
+    display:inline-flex; align-items:center; gap:5px; height:36px; padding:0 10px;
+    border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--ink2);
+    font-size:13px; font-weight:600; white-space:nowrap;
+  }
+  .mode-btn.on{background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 4px 12px rgba(29,78,216,.25);}
+
+  /* ---------- 탭 ---------- */
+  .tabs{
+    position:sticky; top:var(--topbar-h,59px); z-index:25; background:rgba(244,246,251,.94);
+    backdrop-filter:saturate(140%) blur(6px);
+    padding:10px 14px 8px;
+  }
+  .tabs-in{display:flex; gap:8px; background:#e9edf5; padding:4px; border-radius:12px;}
+  .tab{
+    flex:1; border:0; background:transparent; border-radius:9px; padding:10px 6px;
+    font-size:14px; font-weight:700; color:var(--ink2); display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .tab .dot{font-size:13px;}
+  .tab.active{background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(16,24,40,.12);}
+  .tab .cnt{
+    font-size:11px; font-weight:700; background:var(--primary-soft); color:var(--primary);
+    border-radius:20px; padding:1px 6px; min-width:18px;
+  }
+  .tab.active .cnt{background:var(--primary); color:#fff;}
+
+  main{padding:4px 14px 0;}
+
+  /* ---------- 배너 ---------- */
+  .banner{
+    display:flex; gap:9px; align-items:flex-start; font-size:12.5px; line-height:1.45;
+    border-radius:12px; padding:10px 12px; margin:6px 0 10px; border:1px solid;
+  }
+  .banner.demo{background:#fffbeb; border-color:#fde68a; color:#92400e;}
+  .banner.err{background:#fef2f2; border-color:#fecaca; color:#991b1b;}
+  .banner .b-txt{flex:1;}
+  .banner button{
+    border:1px solid currentColor; background:transparent; color:inherit; font-weight:700;
+    font-size:12px; padding:4px 9px; border-radius:8px; white-space:nowrap;
+  }
+  .banner[hidden]{display:none;}
+
+  /* ---------- 카드 공통 ---------- */
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:16px; margin-bottom:12px;
+  }
+  .card h2{
+    font-size:14.5px; margin:0 0 2px; display:flex; align-items:center; gap:7px;
+  }
+  .card .hint{font-size:12px; color:var(--ink3); margin:0 0 14px;}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .label{display:block; font-size:12.5px; font-weight:700; color:var(--ink2); margin-bottom:6px;}
+  .label .star{color:var(--danger); margin-left:2px;}
+  .label .opt{font-weight:500; color:var(--ink3); font-size:11.5px; margin-left:4px;}
+  .input, .textarea{
+    width:100%; border:1px solid #d5dbe6; background:#fff; border-radius:10px;
+    padding:11px 12px; font-size:15px; outline:none; transition:border-color .12s, box-shadow .12s;
+  }
+  .input:focus, .textarea:focus{border-color:#7ba0f5; box-shadow:0 0 0 3px rgba(37,99,235,.13);}
+  .textarea{min-height:96px; resize:vertical; line-height:1.55;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:8px;}
+  .chip{
+    border:1px solid #d9dfea; background:#f7f9fd; color:var(--ink2); border-radius:20px;
+    padding:6px 11px; font-size:12.5px; font-weight:600; white-space:nowrap;
+  }
+  .chip:active{background:#eef2fb;}
+  .chip.on{background:var(--primary-soft); border-color:#a9c1f9; color:var(--primary);}
+  .seg{display:flex; gap:8px;}
+  .seg button{
+    flex:1; border:1px solid #d5dbe6; background:#fff; border-radius:10px; padding:11px 8px;
+    font-weight:700; font-size:14px; color:var(--ink2);
+  }
+  .seg button.on{background:#eef2fb; border-color:#a9c1f9; color:var(--primary);}
+  .seg button.urgent.on{background:var(--urgent-bg); border-color:#f7b596; color:var(--urgent);}
+  .counter{text-align:right; font-size:11px; color:var(--ink3); margin-top:4px;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    border:1px solid #d5dbe6; background:#fff; color:var(--ink);
+    border-radius:11px; padding:11px 14px; font-weight:700; font-size:14px;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 6px 14px rgba(29,78,216,.22);}
+  .btn.primary:active{background:var(--primary-d);}
+  .btn.done{background:var(--done); border-color:var(--done); color:#fff;}
+  .btn.btl{background:var(--btl); border-color:var(--btl); color:#fff;}
+  .btn.doing{background:var(--doing-bg); border-color:#b9cdfa; color:var(--doing);}
+  .btn.danger{color:var(--danger); border-color:#f3c3c3; background:#fff7f7;}
+  .btn.block{width:100%; padding:14px; font-size:15.5px;}
+  .btn[disabled]{opacity:.55; pointer-events:none;}
+
+  .submit-wrap{margin-top:18px;}
+  .quicknote{font-size:11.5px; color:var(--ink3); text-align:center; margin-top:9px;}
+
+  /* 접수 완료 박스 */
+  .success{
+    border:1px solid #b9e4c9; background:#f1fbf5; border-radius:12px; padding:16px; margin-bottom:14px;
+  }
+  .success h3{margin:0 0 6px; font-size:15px; color:#166534; display:flex; gap:8px; align-items:center;}
+  .success p{margin:0 0 12px; font-size:13px; color:#166534;}
+  .success .code{
+    display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
+    background:#fff; border:1px dashed #9ad3b0; border-radius:8px; padding:4px 9px; color:#166534; font-weight:700;
+  }
+  .success[hidden]{display:none;}
+
+  /* ---------- 목록 ---------- */
+  .toolbar{display:flex; flex-direction:column; gap:10px; margin-bottom:10px;}
+  .search-wrap{position:relative;}
+  .search-wrap .mag{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--ink3); font-size:14px;}
+  .search-wrap input{padding-left:34px;}
+  .filters{display:flex; gap:7px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .filters{-webkit-mask-image:linear-gradient(to right,#000 90%,rgba(0,0,0,.25)); mask-image:linear-gradient(to right,#000 90%,rgba(0,0,0,.25));}
+  .fbtn{
+    border:1px solid #d9dfea; background:#fff; border-radius:20px; padding:7px 12px;
+    font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; display:flex; gap:5px; align-items:center;
+  }
+  .fbtn .n{font-size:11px; opacity:.8;}
+  .fbtn.on{background:var(--ink); border-color:var(--ink); color:#fff;}
+  .fbtn.on .n{opacity:.85;}
+  .listmeta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 2px 10px; font-size:12px; color:var(--ink3);}
+  .handler-tools{display:none; gap:8px; flex-wrap:wrap;}
+  .handler-tools.on{display:flex;}
+  .handler-tools .btn{padding:9px 12px; font-size:13px;}
+
+  .req{
+    background:#fff; border:1px solid var(--line); border-left:4px solid #cbd5e1;
+    border-radius:12px; box-shadow:var(--shadow); padding:13px 14px; margin-bottom:10px;
+  }
+  .req.s-접수대기{border-left-color:#f0a92c;}
+  .req.s-수리중{border-left-color:#3b82f6;}
+  .req.s-수리완료{border-left-color:#22a05a;}
+  .req.s-BTL전달{border-left-color:#a855f7;}
+  .req-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:7px;}
+  .badge{
+    font-size:11.5px; font-weight:800; border-radius:7px; padding:3px 8px; letter-spacing:-.1px;
+  }
+  .badge.접수대기{background:var(--wait-bg); color:var(--wait);}
+  .badge.수리중{background:var(--doing-bg); color:var(--doing);}
+  .badge.수리완료{background:var(--done-bg); color:var(--done);}
+  .badge.BTL전달{background:var(--btl-bg); color:var(--btl);}
+  .badge.urgent{background:var(--urgent-bg); color:var(--urgent);}
+  .req-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--ink3); margin-left:auto;}
+  .req-loc{font-size:15.5px; font-weight:800; margin:0 0 4px; letter-spacing:-.2px; word-break:keep-all;}
+  .req-desc{font-size:14px; color:#374151; white-space:pre-wrap; word-break:break-word; margin:0 0 8px;}
+  .req-meta{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--ink3);}
+  .req-meta b{color:var(--ink2); font-weight:700;}
+  .note{
+    margin-top:10px; border-radius:10px; padding:9px 11px; font-size:13px; white-space:pre-wrap; word-break:break-word;
+  }
+  .note.handler{background:#f1f6ff; border:1px solid #d5e3ff; color:#1e3a8a;}
+  .note.btl{background:#faf3ff; border:1px solid #e9d5ff; color:#6b21a8;}
+  .note .nt{font-size:11px; font-weight:800; display:block; margin-bottom:2px; opacity:.85;}
+  .badge.mine{background:#eef2fb; color:#334155; border:1px solid #d7deeb;}
+  .req.mine-resolved.s-수리완료{background:linear-gradient(180deg,#f4fdf7,#fff 70%); box-shadow:0 0 0 2px rgba(34,160,90,.16), var(--shadow);}
+  .req.mine-resolved.s-BTL전달{background:linear-gradient(180deg,#fbf5ff,#fff 70%); box-shadow:0 0 0 2px rgba(168,85,247,.16), var(--shadow);}
+  .req.mine-resolved .req-loc::after{content:none;}
+  .req-actions{display:flex; flex-wrap:wrap; gap:7px; margin-top:11px; padding-top:11px; border-top:1px dashed #e5e9f1;}
+  .req-actions .btn{padding:9px 11px; font-size:13px; font-weight:700; border-radius:9px;}
+  .req-actions .grow{flex:1;}
+
+  /* 내 요청 현황 */
+  .mypanel h2 .mypanel-cnt{font-size:12px; font-weight:700; color:var(--primary); background:var(--primary-soft); border-radius:20px; padding:1px 8px;}
+  #myList{margin-bottom:12px;}
+  .myrow{
+    display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line);
+    border-radius:11px; padding:9px 11px; margin-bottom:7px; border-left:4px solid #cbd5e1;
+  }
+  .myrow.s-접수대기{border-left-color:#f0a92c;}
+  .myrow.s-수리중{border-left-color:#3b82f6;}
+  .myrow.s-수리완료{border-left-color:#22a05a; background:#f6fdf9;}
+  .myrow.s-BTL전달{border-left-color:#a855f7; background:#fcf7ff;}
+  .myrow-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .myrow-loc{font-size:13.5px; font-weight:800; flex:1; min-width:0;}
+  .myrow-when{font-size:11.5px; color:var(--ink3); white-space:nowrap;}
+  .myrow-note{font-size:12px; color:var(--ink2); margin-top:5px; white-space:pre-wrap; word-break:break-word;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  .myrow .res{font-size:11.5px; font-weight:800; margin-top:5px;}
+  .myrow .res.done{color:var(--done);}
+  .myrow .res.btl{color:var(--btl);}
+  .mypanel .empty-sm{font-size:13px; color:var(--ink3); padding:6px 2px 12px;}
+
+  .empty{
+    text-align:center; padding:46px 18px; color:var(--ink3); font-size:13.5px;
+    background:#fff; border:1px dashed #d9dfea; border-radius:14px;
+  }
+  .empty .big{font-size:30px; display:block; margin-bottom:8px;}
+  .loading{text-align:center; color:var(--ink3); font-size:13px; padding:30px 0;}
+
+  .foot{text-align:center; font-size:11px; color:#a3abb8; padding:22px 16px 0; line-height:1.6;}
+
+  /* ---------- 모달 ---------- */
+  .modal{
+    position:fixed; inset:0; z-index:100; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(17,24,39,.42); padding:0; animation:fade .12s ease-out;
+  }
+  .modal[hidden]{display:none;}
+  @keyframes fade{from{opacity:.4} to{opacity:1}}
+  .modal-box{
+    background:#fff; width:100%; max-width:480px; border-radius:18px 18px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+    animation:up .16s ease-out; max-height:92vh; overflow:auto;
+  }
+  @keyframes up{from{transform:translateY(14px)} to{transform:none}}
+  .modal-box h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:8px;}
+  .modal-box .sub{font-size:12.5px; color:var(--ink3); margin:0 0 14px;}
+  .modal-actions{display:flex; gap:8px; margin-top:16px;}
+  .modal-actions .btn{flex:1; padding:13px;}
+  .modal-actions .btn.ghost{flex:0 0 auto; padding:13px 18px;}
+  .pin-hint{font-size:11.5px; color:var(--ink3); margin-top:8px;}
+  .modal-err{color:var(--danger); font-size:12.5px; margin-top:8px; font-weight:600;}
+  .modal-err[hidden]{display:none;}
+  .steps{font-size:12.5px; color:var(--ink2); background:#f7f9fd; border:1px solid var(--line); border-radius:10px; padding:11px 12px; line-height:1.65;}
+  .steps b{color:var(--ink);}
+  .steps ol{margin:4px 0 0; padding-left:18px;}
+
+  /* ---------- 토스트 ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%, 20px);
+    background:#111827; color:#fff; font-size:13.5px; font-weight:600; padding:11px 16px;
+    border-radius:12px; box-shadow:0 10px 26px rgba(0,0,0,.25); opacity:0; pointer-events:none;
+    transition:opacity .18s, transform .18s; z-index:200; max-width:88vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  #toast.err{background:#b91c1c;}
+
+  /* ---------- 인쇄 ---------- */
+  #printArea{display:none;}
+  @media print{
+    @page{size:A4 portrait; margin:12mm 10mm;}
+    body{background:#fff !important;}
+    .topbar,.tabs,.foot,#toast,.modal,.toolbar,.handler-tools,.banner,#demoBanner,#errBanner,.listmeta,
+    #tabRequest,#cards,#successBox{display:none !important;}
+    main{padding:0 !important;}
+    #printArea{display:block !important; color:#000; font-size:9.5pt;}
+    #printArea h1{font-size:15pt; margin:0 0 4px; text-align:center; letter-spacing:-.5px;}
+    #printArea .pmeta{font-size:8.5pt; text-align:center; color:#333; margin-bottom:9px;}
+    #printArea table{width:100%; border-collapse:collapse; table-layout:fixed;}
+    #printArea th, #printArea td{border:1px solid #444; padding:4px 5px; vertical-align:top; word-break:break-word;}
+    #printArea th{background:#eef1f6; font-size:8.5pt; font-weight:700; text-align:center;}
+    #printArea td{font-size:8.5pt; line-height:1.35;}
+    #printArea .c{text-align:center;}
+    #printArea .foot-note{margin-top:8px; font-size:7.5pt; color:#444; display:flex; justify-content:space-between;}
+  }
+
+  @media (min-width:720px){
+    body{font-size:15.5px;}
+    .app{max-width:900px;}
+    .topbar{padding:12px 22px;}
+    .brand h1{font-size:18px;}
+    .tabs{top:64px; padding:12px 22px 10px;}
+    main{padding:6px 22px 0;}
+    .card{padding:20px;}
+    .row2{grid-template-columns:1.1fr 1fr;}
+    .modal{align-items:center; padding:20px;}
+    .modal-box{border-radius:18px; padding:22px; max-height:86vh;}
+    .req{padding:15px 16px;}
+    .req:hover{box-shadow:0 2px 4px rgba(16,24,40,.07), 0 10px 24px rgba(16,24,40,.07);}
+    .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:0 16px;}
+    .form-grid .span2{grid-column:1 / -1;}
+    .submit-wrap .btn.block{width:auto; min-width:240px; padding:13px 26px;}
+    .submit-wrap{display:flex; justify-content:flex-end; align-items:center; gap:12px;}
+    .quicknote{margin:0; text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">🔧</div>
+        <div>
+          <h1>만천초등학교 시설 수리 요청</h1>
+          <p>시설 고장 접수 · 처리 현황</p>
+        </div>
+      </div>
+      <button class="mode-btn" id="modeBtn" type="button" aria-pressed="false">🔒 담당자</button>
+      <button class="icon-btn" id="settingsBtn" type="button" title="설정" aria-label="설정">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="tabs-in">
+      <button class="tab active" id="tabBtnRequest" type="button" data-tab="request"><span class="dot">📝</span> 수리 요청하기</button>
+      <button class="tab" id="tabBtnList" type="button" data-tab="list"><span class="dot">📋</span> 접수 현황 <span class="cnt" id="tabCount">0</span></button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="banner demo" id="demoBanner" hidden>
+      <span>🔌</span>
+      <div class="b-txt"><b>데모 모드</b> — 시트에 연결하기 전이라 이 기기에만 저장됩니다. 교직원들이 같이 쓰려면 설정에서 Apps Script 주소를 넣어 주세요.</div>
+      <button type="button" id="demoBannerBtn">설정</button>
+    </div>
+    <div class="banner err" id="errBanner" hidden>
+      <span>⚠️</span>
+      <div class="b-txt" id="errText">시트에 연결하지 못했습니다.</div>
+      <button type="button" id="errRetryBtn">다시 시도</button>
+    </div>
+
+    <!-- ============ 수리 요청하기 ============ -->
+    <section id="tabRequest">
+      <div class="success" id="successBox" hidden>
+        <h3>✅ 수리 요청이 접수되었습니다</h3>
+        <p>접수번호 <span class="code" id="successId">REQ-00000000-0000</span><br>시설주무관님이 확인하면 처리 상태가 바뀌고, 수리 완료 결과는 <b>⏱ 내 요청 현황</b>에 표시됩니다.</p>
+        <button class="btn" type="button" id="successGoList">📋 접수 현황 보기</button>
+      </div>
+
+      <div class="card mypanel" id="myPanel" hidden>
+        <h2>⏱ 내 요청 현황 <span class="mypanel-cnt" id="myPanelCnt">0</span></h2>
+        <p class="hint">이 기기에서 등록한 요청입니다. 수리완료·BTL 전달 결과가 여기에 바로 표시됩니다.</p>
+        <div id="myList"></div>
+        <button class="btn block" type="button" id="myGoList">📋 접수 현황에서 내 요청만 보기</button>
+      </div>
+
+      <form class="card" id="requestForm" autocomplete="on">
+        <h2>📝 수리 요청 등록</h2>
+        <p class="hint">고장 난 곳과 내용을 적어 주시면 시설주무관님께 바로 전달됩니다.</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="fRequester">요청자 성명<span class="star">*</span></label>
+            <input class="input" id="fRequester" name="requester" type="text" placeholder="예: 홍길동" maxlength="30">
+          </div>
+          <div class="field">
+            <label class="label" for="fDept">소속 / 학년반<span class="opt">선택</span></label>
+            <input class="input" id="fDept" name="department" type="text" placeholder="예: 3학년 2반 / 행정실" maxlength="40">
+          </div>
+
+          <div class="field span2">
+            <label class="label" for="fLocation">고장 위치<span class="star">*</span></label>
+            <input class="input" id="fLocation" name="location" type="text" placeholder="예: 본관 2층 화장실" maxlength="80" list="locList">
+            <datalist id="locList"></datalist>
+            <div class="chips" id="locChips"></div>
+          </div>
+
+          <div class="field span2">
+            <span class="label">긴급도</span>
+            <div class="seg" id="urgencySeg">
+              <button type="button" class="on" data-urgency="보통">보통 · 시간 되는 대로</button>
+              <button type="button" class="urgent" data-urgency="긴급">긴급 · 바로 필요</button>
+            </div>
+          </div>
+
+          <div class="field span2">
+            <label class="label" for="fDesc">고장 내용<span class="star">*</span></label>
+            <textarea class="textarea" id="fDesc" name="description" maxlength="1000"
+              placeholder="예: 세면대 아래 배관에서 물이 새고 바닥이 젖어 있습니다. 오전에 확인 부탁드립니다."></textarea>
+            <div class="counter"><span id="descCount">0</span> / 1000</div>
+          </div>
+        </div>
+
+        <div class="submit-wrap">
+          <button class="btn primary block" type="submit" id="submitBtn">📨 수리 요청 등록</button>
+          <p class="quicknote">등록하면 접수대기 상태로 목록에 올라갑니다.</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ 접수 현황 ============ -->
+    <section id="tabList" hidden>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="mag">🔍</span>
+          <input class="input" id="search" type="search" placeholder="위치 · 내용 · 요청자 이름으로 찾기">
+        </div>
+        <div class="filters" id="filterChips"></div>
+        <div class="handler-tools" id="handlerTools">
+          <button class="btn" type="button" id="csvBtn">⬇️ CSV 내보내기</button>
+          <button class="btn" type="button" id="printBtn">🖨️ A4 인쇄</button>
+          <button class="btn" type="button" id="refreshBtn">🔄 새로고침</button>
+        </div>
+      </div>
+      <div class="listmeta">
+        <span id="listMeta">불러오는 중…</span>
+        <span id="handlerHint"></span>
+      </div>
+      <div id="cards"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    만천초등학교 행정실 · 시설 수리 요청<br>문의는 행정실(시설 담당)로 연락 주세요.
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">제목</h3>
+    <p class="sub" id="modalSub"></p>
+    <div id="modalBody"></div>
+    <div class="modal-err" id="modalErr" hidden></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     설정값
+     ========================================================= */
+  // Apps Script 웹 앱 배포 주소(.../exec)를 받으면 아래 따옴표 안에 그대로 넣으세요.
+  var DEFAULT_SCRIPT_URL = '';
+
+  var LS = {
+    url: 'mcr.url',
+    pin: 'mcr.pin',
+    who: 'mcr.who',
+    demo: 'mcr.demo.items',
+    tab: 'mcr.tab',
+    my: 'mcr.myids'
+  };
+  var MY_FILTER = '내 요청';
+  var STATUSES = ['접수대기', '수리중', '수리완료', 'BTL전달'];
+  var LOCATIONS = [
+    '본관 1층 화장실', '본관 2층 화장실', '본관 3층 화장실', '별관 화장실',
+    '급식실', '체육관', '운동장', '보건실', '교무실', '행정실', '컴퓨터실', '주차장'
+  ];
+  // 데모 모드에서만 쓰는 비밀번호 확인값(서버 연결 시에는 서버가 검증합니다).
+  var DEMO_PIN_HASH = '27314ef6';
+
+  var state = {
+    items: [],
+    counts: {},
+    filter: '전체',
+    q: '',
+    handler: false,
+    pin: '',
+    loading: false,
+    lastError: '',
+    tab: 'request'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  /* =========================================================
+     시간
+     ========================================================= */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function nowStamp() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function todayKey() { return nowStamp().slice(0, 10).replace(/-/g, ''); }
+  function parseStamp(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(s || ''));
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  }
+  function fmtWhen(s) {
+    var d = parseStamp(s);
+    if (!d) return String(s || '');
+    var now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    var y = new Date(now.getTime() - 86400000);
+    var isYesterday = d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate();
+    var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (sameDay) return '오늘 ' + hm;
+    if (isYesterday) return '어제 ' + hm;
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + hm;
+    return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate() + ' ' + hm;
+  }
+  function fmtStampFull(s) {
+    var d = parseStamp(s);
+    if (!d) return String(s || '');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtDateOnly(d) {
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  /* =========================================================
+     토스트 / 모달
+     ========================================================= */
+  var toastTimer = null;
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = isErr ? 'err' : ''; }, 2600);
+  }
+
+  var modalState = null;
+  function openModal(opt) {
+    modalState = opt || {};
+    $('modalTitle').innerHTML = modalState.title || '';
+    $('modalSub').innerHTML = modalState.sub || '';
+    $('modalSub').style.display = modalState.sub ? '' : 'none';
+    $('modalBody').innerHTML = modalState.body || '';
+    var err = $('modalErr');
+    err.hidden = true; err.textContent = '';
+    var acts = $('modalActions');
+    acts.innerHTML = '';
+    var list = modalState.actions || [{ label: '닫기', cls: '' }];
+    list.forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + (a.cls || '');
+      b.innerHTML = a.label;
+      b.onclick = function () { if (a.onClick) a.onClick(); else closeModal(); };
+      acts.appendChild(b);
+    });
+    $('modal').hidden = false;
+    var focus = $('modalBody').querySelector('input, textarea');
+    if (focus) setTimeout(function () { focus.focus(); }, 60);
+  }
+  function closeModal() {
+    $('modal').hidden = true;
+    modalState = null;
+  }
+  function modalError(msg) {
+    var e = $('modalErr');
+    e.textContent = msg;
+    e.hidden = false;
+  }
+  $('modal').addEventListener('click', function (e) {
+    if (e.target === $('modal')) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!$('modal').hidden && !(modalState && modalState.blocking)) closeModal();
+    }
+  });
+
+  /* =========================================================
+     서버 연결
+     ========================================================= */
+  function scriptUrl() {
+    var saved = String(lsGet(LS.url, '') || '').trim();
+    return saved || String(DEFAULT_SCRIPT_URL || '').trim();
+  }
+  function isDemo() { return !scriptUrl(); }
+  function joining(u) { return u.indexOf('?') >= 0 ? '&' : '?'; }
+
+  function fetchJson(url, opt) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    var options = opt || {};
+    if (ctrl) options.signal = ctrl.signal;
+    options.cache = 'no-store';
+    return fetch(url, options)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (txt) {
+        clearTimeout(timer);
+        try { return JSON.parse(txt); }
+        catch (e) { throw new Error('서버 응답을 읽지 못했습니다.'); }
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function apiGetAt(url, params) {
+    if (!url) return Promise.reject(new Error('NO_URL'));
+    var qs = Object.keys(params).map(function (k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    return fetchJson(url + joining(url) + qs + '&_=' + Date.now());
+  }
+  function apiPostAt(url, body) {
+    if (!url) return Promise.reject(new Error('NO_URL'));
+    return fetchJson(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  var ERR = {
+    NO_URL: '연결 주소가 없습니다. ⚙️ 설정에서 Apps Script 주소를 넣어 주세요.',
+    PIN_MISMATCH: '비밀번호가 맞지 않습니다.',
+    NOT_FOUND: '이미 지워졌거나 없는 요청입니다. 새로고침해 주세요.',
+    LOCK_TIMEOUT: '다른 사람이 저장 중입니다. 잠시 뒤 다시 시도해 주세요.',
+    BAD_REQUEST: '입력한 내용을 다시 확인해 주세요.',
+    UNKNOWN_ACTION: '서버가 요청을 알아보지 못했습니다. Apps Script를 다시 배포해 주세요.',
+    SERVER_ERROR: '시트 쪽에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.',
+    NETWORK: '시트에 연결하지 못했습니다. 인터넷 연결과 설정 주소를 확인해 주세요.'
+  };
+  function errText(r) {
+    if (!r) return ERR.NETWORK;
+    if (r.message && (r.error === 'SERVER_ERROR' || r.error === 'BAD_REQUEST')) return r.message;
+    return ERR[r.error] || r.message || ('오류: ' + (r.error || '알 수 없음'));
+  }
+
+  /* ---------------- 데모 저장소 ---------------- */
+  function demoRead() {
+    try {
+      var arr = JSON.parse(lsGet(LS.demo, '[]'));
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function demoWrite(arr) { lsSet(LS.demo, JSON.stringify(arr)); }
+  function demoNextId() {
+    var prefix = 'REQ-' + todayKey() + '-';
+    var max = 0;
+    demoRead().forEach(function (it) {
+      if (String(it.id).indexOf(prefix) === 0) {
+        var n = parseInt(String(it.id).slice(prefix.length), 10);
+        if (!isNaN(n) && n > max) max = n;
+      }
+    });
+    return prefix + ('0000' + (max + 1)).slice(-4);
+  }
+  function sortItems(arr) {
+    return arr.slice().sort(function (a, b) {
+      if (a.created_at === b.created_at) return a.id < b.id ? 1 : -1;
+      return a.created_at < b.created_at ? 1 : -1;
+    });
+  }
+  function computeCounts(arr) {
+    var c = { '전체': arr.length };
+    STATUSES.forEach(function (s) { c[s] = 0; });
+    arr.forEach(function (it) { c[it.status] = (c[it.status] || 0) + 1; });
+    return c;
+  }
+
+  /* =========================================================
+     목록 불러오기 / 그리기
+     ========================================================= */
+  function loadList(opts) {
+    opts = opts || {};
+    if (isDemo()) {
+      state.items = sortItems(demoRead());
+      state.counts = computeCounts(state.items);
+      state.lastError = '';
+      render();
+      return Promise.resolve();
+    }
+    state.loading = true;
+    if (!opts.silent) renderMeta();
+    return apiGetAt(scriptUrl(), { action: 'list' }).then(function (r) {
+      state.loading = false;
+      if (!r || r.ok !== true) {
+        state.lastError = errText(r);
+        showErrBanner(state.lastError);
+        render();
+        return;
+      }
+      state.items = Array.isArray(r.items) ? r.items : [];
+      state.counts = r.counts || computeCounts(state.items);
+      state.lastError = '';
+      showErrBanner('');
+      render();
+    }).catch(function (e) {
+      state.loading = false;
+      state.lastError = (e && e.message === 'NO_URL') ? ERR.NO_URL : ERR.NETWORK;
+      showErrBanner(state.lastError);
+      render();
+    });
+  }
+
+  function showErrBanner(msg) {
+    var b = $('errBanner');
+    if (!msg) { b.hidden = true; return; }
+    $('errText').textContent = msg;
+    b.hidden = false;
+  }
+  function updateDemoBanner() {
+    $('demoBanner').hidden = !isDemo();
+  }
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return state.items.filter(function (it) {
+      if (state.filter === MY_FILTER) {
+        if (!isMine(it)) return false;
+      } else if (state.filter !== '전체' && it.status !== state.filter) return false;
+      if (!q) return true;
+      return [it.id, it.requester, it.department, it.location, it.description, it.handler_note, it.btl_opinion]
+        .join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function render() {
+    updateDemoBanner();
+    renderHeaderMode();
+    renderFilters();
+    renderList();
+    renderMyPanel();
+    $('tabCount').textContent = String(state.counts['전체'] || state.items.length || 0);
+    renderMeta();
+  }
+
+  function renderHeaderMode() {
+    var b = $('modeBtn');
+    if (state.handler) {
+      b.className = 'mode-btn on';
+      b.innerHTML = '🔓 담당자';
+      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('title', '담당자 모드 켜짐 — 누르면 끕니다');
+    } else {
+      b.className = 'mode-btn';
+      b.innerHTML = '🔒 담당자';
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('title', '담당자 모드 켜기 (비밀번호 필요)');
+    }
+    $('handlerTools').className = 'handler-tools' + (state.handler ? ' on' : '');
+    $('handlerHint').textContent = state.handler ? '담당자 모드' : '';
+  }
+
+  /* ---------------- 내 요청 ---------------- */
+  function myIds() {
+    try {
+      var a = JSON.parse(lsGet(LS.my, '[]'));
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function rememberMyId(id) {
+    if (!id) return;
+    var a = myIds().filter(function (x) { return x !== id; });
+    a.unshift(id);
+    lsSet(LS.my, JSON.stringify(a.slice(0, 80)));
+  }
+  function myName() {
+    try { return String((JSON.parse(lsGet(LS.who, '{}')) || {}).requester || '').trim(); }
+    catch (e) { return ''; }
+  }
+  function isMine(it) {
+    var ids = myIds();
+    if (ids.indexOf(it.id) >= 0) return true;
+    var n = myName();
+    return !!(n && String(it.requester || '').trim() === n);
+  }
+  function myItems() {
+    return state.items.filter(isMine);
+  }
+
+  function renderFilters() {
+    var box = $('filterChips');
+    var list = ['전체', MY_FILTER].concat(STATUSES);
+    box.innerHTML = list.map(function (s) {
+      var n;
+      if (s === MY_FILTER) n = state.items.filter(isMine).length;
+      else {
+        n = state.counts[s];
+        if (n === undefined) n = state.items.filter(function (it) { return it.status === s; }).length;
+      }
+      var on = state.filter === s ? ' on' : '';
+      var label = s === MY_FILTER ? '⭐ ' + s : s;
+      return '<button type="button" class="fbtn' + on + '" data-filter="' + esc(s) + '">' +
+        esc(label) + ' <span class="n">' + n + '</span></button>';
+    }).join('');
+  }
+
+  function renderMyPanel() {
+    var panel = $('myPanel');
+    var mine = myItems();
+    if (!mine.length) { panel.hidden = true; return; }
+    panel.hidden = false;
+    $('myPanelCnt').textContent = String(mine.length);
+
+    var resolved = mine.filter(function (it) { return it.status === '수리완료'; }).length;
+    var btl = mine.filter(function (it) { return it.status === 'BTL전달'; }).length;
+    var open = mine.filter(function (it) { return it.status === '접수대기' || it.status === '수리중'; }).length;
+    var summary = [];
+    if (resolved) summary.push('<span class="res done">✅ 수리완료 ' + resolved + '</span>');
+    if (btl) summary.push('<span class="res btl">🏢 BTL전달 ' + btl + '</span>');
+    if (open) summary.push('<span style="font-size:11.5px;color:#5b6472">처리 중 ' + open + '</span>');
+    // 최근 5건
+    $('myList').innerHTML = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 9px">' + summary.join('') + '</div>' +
+      mine.slice(0, 5).map(function (it) {
+        var note = it.status === '수리완료' ? it.handler_note : (it.status === 'BTL전달' ? it.btl_opinion : '');
+        var when = it.status === '수리완료' && it.completed_at
+          ? '✅ ' + esc(fmtWhen(it.completed_at)) + ' 완료'
+          : esc(fmtWhen(it.created_at)) + ' 접수';
+        var res = '';
+        if (it.status === '수리완료') res = '<div class="res done">✅ 수리 완료되었습니다' + (note ? '' : ' (메모 없음)') + '</div>';
+        if (it.status === 'BTL전달') res = '<div class="res btl">🏢 BTL 의견을 전달했습니다</div>';
+        return '<button type="button" class="myrow s-' + esc(it.status) + '" data-mygoto="' + esc(it.id) + '">' +
+          '<div class="myrow-top">' + statusBadge(it.status) +
+          '<span class="myrow-loc">' + esc(it.location) + '</span>' +
+          '<span class="myrow-when">' + when + '</span></div>' +
+          res +
+          (note ? '<div class="myrow-note">' + esc(note) + '</div>' : '') +
+          '</button>';
+      }).join('') +
+      (mine.length > 5 ? '<div class="empty-sm">최근 5건만 표시합니다. 전체는 아래 버튼으로 확인하세요.</div>' : '');
+  }
+
+  function renderMeta() {
+    var arr = filtered();
+    var txt;
+    if (state.loading) txt = '불러오는 중…';
+    else if (!state.items.length) txt = (isDemo() ? '아직 등록된 요청이 없습니다' : '아직 등록된 요청이 없습니다');
+    else txt = (state.filter === '전체' ? '전체 ' + state.items.length + '건'
+      : (state.filter === MY_FILTER ? '⭐ 내 요청 ' + arr.length + '건' : state.filter + ' ' + arr.length + '건')) +
+      (state.q ? ' · “' + state.q + '” 검색' : '');
+    $('listMeta').textContent = txt;
+  }
+
+  function statusBadge(s) {
+    return '<span class="badge ' + esc(s) + '">' + esc(s) + '</span>';
+  }
+
+  function actionButtons(it) {
+    if (!state.handler) return '';
+    var id = esc(it.id);
+    var out = [];
+    if (it.status === '접수대기') {
+      out.push('<button class="btn doing grow" data-act="doing" data-id="' + id + '">🔧 수리중</button>');
+      out.push('<button class="btn done" data-act="done" data-id="' + id + '">✅ 수리 완료</button>');
+      out.push('<button class="btn btl" data-act="btl" data-id="' + id + '">🏢 BTL 의견 전달</button>');
+    } else if (it.status === '수리중') {
+      out.push('<button class="btn done grow" data-act="done" data-id="' + id + '">✅ 수리 완료</button>');
+      out.push('<button class="btn btl" data-act="btl" data-id="' + id + '">🏢 BTL 의견 전달</button>');
+      out.push('<button class="btn" data-act="reopen" data-id="' + id + '">↩ 접수대기로</button>');
+    } else if (it.status === '수리완료') {
+      out.push('<button class="btn" data-act="doing" data-id="' + id + '">🔧 수리중으로</button>');
+      out.push('<button class="btn" data-act="editDone" data-id="' + id + '">📝 처리 메모 수정</button>');
+    } else if (it.status === 'BTL전달') {
+      out.push('<button class="btn" data-act="editBtl" data-id="' + id + '">📝 의견 수정</button>');
+      out.push('<button class="btn" data-act="reopen" data-id="' + id + '">↩ 접수대기로</button>');
+    }
+    out.push('<button class="btn danger" data-act="del" data-id="' + id + '" title="삭제">🗑</button>');
+    return '<div class="req-actions">' + out.join('') + '</div>';
+  }
+
+  function cardHtml(it) {
+    var urgent = it.urgency === '긴급';
+    var mine = isMine(it);
+    var resolvedMine = mine && (it.status === '수리완료' || it.status === 'BTL전달');
+    var h = [];
+    h.push('<article class="req s-' + esc(it.status) + (resolvedMine ? ' mine-resolved' : '') + '" data-card="' + esc(it.id) + '" id="card-' + esc(it.id) + '">');
+    h.push('<div class="req-top">');
+    h.push(statusBadge(it.status));
+    if (urgent) h.push('<span class="badge urgent">긴급</span>');
+    if (mine) h.push('<span class="badge mine">내 요청</span>');
+    h.push('<span class="req-id">' + esc(it.id) + '</span>');
+    h.push('</div>');
+    h.push('<p class="req-loc">' + esc(it.location || '(위치 미입력)') + '</p>');
+    h.push('<p class="req-desc">' + esc(it.description || '') + '</p>');
+    h.push('<div class="req-meta">');
+    h.push('<span><b>' + esc(it.requester || '') + '</b>' + (it.department ? ' · ' + esc(it.department) : '') + '</span>');
+    h.push('<span>' + esc(fmtWhen(it.created_at)) + ' 접수</span>');
+    if (it.completed_at) h.push('<span style="color:#15803d;font-weight:700">✅ ' + esc(fmtWhen(it.completed_at)) + ' 수리 완료</span>');
+    h.push('</div>');
+    if (it.handler_note) {
+      h.push('<div class="note handler"><span class="nt">🔧 처리 메모</span>' + esc(it.handler_note) + '</div>');
+    }
+    if (it.btl_opinion) {
+      h.push('<div class="note btl"><span class="nt">🏢 BTL 전달 의견</span>' + esc(it.btl_opinion) + '</div>');
+    }
+    h.push(actionButtons(it));
+    h.push('</article>');
+    return h.join('');
+  }
+
+  function renderList() {
+    var box = $('cards');
+    var arr = filtered();
+    if (state.loading && !arr.length) {
+      box.innerHTML = '<div class="loading">목록을 불러오고 있습니다…</div>';
+      return;
+    }
+    if (!arr.length) {
+      var msg = state.items.length
+        ? (state.filter === MY_FILTER
+          ? '이 기기에서 등록한 요청이 지금 목록에 없습니다.<br>요청자 이름을 바꿔 등록했다면 🔍 검색에 이름을 넣어 찾아보세요.'
+          : '조건에 맞는 요청이 없습니다.<br>검색어나 상태 필터를 바꿔 보세요.')
+        : '아직 등록된 수리 요청이 없습니다.<br>📝 수리 요청하기 탭에서 첫 요청을 등록해 보세요.';
+      box.innerHTML = '<div class="empty"><span class="big">🔧</span>' + msg + '</div>';
+      return;
+    }
+    box.innerHTML = arr.map(cardHtml).join('');
+  }
+
+  /* =========================================================
+     탭
+     ========================================================= */
+  function setTab(name) {
+    state.tab = name;
+    lsSet(LS.tab, name);
+    $('tabRequest').hidden = name !== 'request';
+    $('tabList').hidden = name !== 'list';
+    $('tabBtnRequest').className = 'tab' + (name === 'request' ? ' active' : '');
+    $('tabBtnList').className = 'tab' + (name === 'list' ? ' active' : '');
+    if (name === 'list') loadList();
+    window.scrollTo(0, 0);
+  }
+  $('tabBtnRequest').addEventListener('click', function () { setTab('request'); });
+  $('tabBtnList').addEventListener('click', function () { setTab('list'); });
+
+  /* =========================================================
+     요청 등록
+     ========================================================= */
+  var urgency = '보통';
+  function renderLocChips() {
+    $('locChips').innerHTML = LOCATIONS.map(function (l) {
+      return '<button type="button" class="chip" data-loc="' + esc(l) + '">' + esc(l) + '</button>';
+    }).join('');
+    $('locList').innerHTML = LOCATIONS.map(function (l) { return '<option value="' + esc(l) + '"></option>'; }).join('');
+  }
+  function syncLocChips() {
+    var v = $('fLocation').value.trim();
+    Array.prototype.forEach.call($('locChips').querySelectorAll('.chip'), function (c) {
+      c.className = 'chip' + (c.getAttribute('data-loc') === v ? ' on' : '');
+    });
+  }
+  $('locChips').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    var v = b.getAttribute('data-loc');
+    $('fLocation').value = ($('fLocation').value.trim() === v) ? '' : v;
+    syncLocChips();
+  });
+  $('fLocation').addEventListener('input', syncLocChips);
+  $('fLocation').addEventListener('change', syncLocChips);
+
+  $('urgencySeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    urgency = b.getAttribute('data-urgency');
+    Array.prototype.forEach.call($('urgencySeg').children, function (x) {
+      x.className = (x === b ? 'on' : '') + (x.getAttribute('data-urgency') === '긴급' ? ' urgent' : '');
+    });
+  });
+  $('fDesc').addEventListener('input', function () {
+    $('descCount').textContent = String($('fDesc').value.length);
+  });
+
+  function rememberWho(requester, department) {
+    lsSet(LS.who, JSON.stringify({ requester: requester, department: department }));
+  }
+  function restoreWho() {
+    try {
+      var w = JSON.parse(lsGet(LS.who, '{}'));
+      if (w && w.requester) $('fRequester').value = w.requester;
+      if (w && w.department) $('fDept').value = w.department;
+    } catch (e) {}
+  }
+
+  $('requestForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var payload = {
+      requester: $('fRequester').value.trim(),
+      department: $('fDept').value.trim(),
+      location: $('fLocation').value.trim(),
+      urgency: urgency,
+      description: $('fDesc').value.trim()
+    };
+    if (!payload.requester) { toast('요청자 성명을 입력해 주세요.', true); $('fRequester').focus(); return; }
+    if (!payload.location) { toast('고장 위치를 입력해 주세요.', true); $('fLocation').focus(); return; }
+    if (!payload.description) { toast('고장 내용을 입력해 주세요.', true); $('fDesc').focus(); return; }
+
+    var btn = $('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '보내는 중…';
+
+    var done = function (item) {
+      btn.disabled = false;
+      btn.innerHTML = '📨 수리 요청 등록';
+      rememberWho(payload.requester, payload.department);
+      rememberMyId(item.id);
+      $('successId').textContent = item.id;
+      $('successBox').hidden = false;
+      $('fDesc').value = '';
+      $('descCount').textContent = '0';
+      $('fLocation').value = '';
+      syncLocChips();
+      urgency = '보통';
+      Array.prototype.forEach.call($('urgencySeg').children, function (x) {
+        x.className = x.getAttribute('data-urgency') === '보통' ? 'on' : 'urgent';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('접수되었습니다 · ' + item.id);
+      loadList({ silent: true });
+    };
+    var fail = function (msg) {
+      btn.disabled = false;
+      btn.innerHTML = '📨 수리 요청 등록';
+      toast(msg, true);
+    };
+
+    if (isDemo()) {
+      var now = nowStamp();
+      var item = {
+        id: demoNextId(), created_at: now, requester: payload.requester, department: payload.department,
+        location: payload.location, urgency: payload.urgency, description: payload.description,
+        status: '접수대기', handler_note: '', btl_opinion: '', updated_at: now, completed_at: ''
+      };
+      var arr = demoRead();
+      arr.push(item);
+      demoWrite(arr);
+      setTimeout(function () { done(item); }, 180);
+      return;
+    }
+
+    apiPostAt(scriptUrl(), Object.assign({ action: 'create' }, payload)).then(function (r) {
+      if (!r || r.ok !== true || !r.item) { fail(errText(r)); return; }
+      done(r.item);
+    }).catch(function (e) {
+      fail(e && e.message === 'NO_URL' ? ERR.NO_URL : ERR.NETWORK);
+    });
+  });
+
+  $('successGoList').addEventListener('click', function () {
+    $('successBox').hidden = true;
+    setTab('list');
+  });
+
+  $('myGoList').addEventListener('click', function () {
+    state.filter = MY_FILTER;
+    setTab('list');
+  });
+  $('myList').addEventListener('click', function (e) {
+    var row = e.target.closest('.myrow');
+    if (!row) return;
+    state.filter = MY_FILTER;
+    state.q = '';
+    $('search').value = '';
+    setTab('list');
+    setTimeout(function () {
+      var card = document.getElementById('card-' + row.getAttribute('data-mygoto'));
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.style.outline = '3px solid rgba(37,99,235,.35)';
+        setTimeout(function () { card.style.outline = ''; }, 1600);
+      }
+    }, 120);
+  });
+
+  /* =========================================================
+     담당자 모드
+     ========================================================= */
+  function pinHash(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return ('00000000' + h.toString(16)).slice(-8);
+  }
+
+  $('modeBtn').addEventListener('click', function () {
+    if (state.handler) {
+      openModal({
+        title: '🔓 담당자 모드를 끌까요?',
+        sub: '끄면 처리 버튼이 숨겨집니다. 목록은 계속 볼 수 있습니다.',
+        actions: [
+          { label: '취소', cls: 'ghost' },
+          { label: '모드 끄기', cls: 'primary', onClick: function () {
+            state.handler = false;
+            state.pin = '';
+            lsDel(LS.pin);
+            closeModal();
+            render();
+            toast('담당자 모드를 껐습니다.');
+          } }
+        ]
+      });
+      return;
+    }
+    openModal({
+      title: '🔒 담당자 모드',
+      sub: '시설 담당자 비밀번호를 입력하면 처리 버튼이 나타납니다.',
+      body: '<input class="input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="비밀번호">' +
+        '<p class="pin-hint">한 번 입력하면 이 기기에서는 로그아웃할 때까지 유지됩니다.</p>',
+      actions: [
+        { label: '취소', cls: 'ghost' },
+        { label: '들어가기', cls: 'primary', onClick: submitPin }
+      ]
+    });
+    var el = $('pinInput');
+    if (el) {
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); submitPin(); }
+      });
+    }
+  });
+
+  function submitPin() {
+    var el = $('pinInput');
+    var pin = el ? el.value.trim() : '';
+    if (!pin) { modalError('비밀번호를 입력해 주세요.'); return; }
+    var actBtns = $('modalActions').querySelectorAll('button');
+    Array.prototype.forEach.call(actBtns, function (b) { b.disabled = true; });
+
+    var ok = function () {
+      state.handler = true;
+      state.pin = pin;
+      lsSet(LS.pin, pin);
+      closeModal();
+      render();
+      toast('담당자 모드로 전환했습니다.');
+    };
+    var bad = function (msg) {
+      Array.prototype.forEach.call(actBtns, function (b) { b.disabled = false; });
+      modalError(msg);
+    };
+
+    if (isDemo()) {
+      if (pinHash(pin) === DEMO_PIN_HASH) ok();
+      else bad('비밀번호가 맞지 않습니다.');
+      return;
+    }
+    apiPostAt(scriptUrl(), { action: 'verify', pin: pin }).then(function (r) {
+      if (r && r.ok === true) ok();
+      else if (r && r.error === 'PIN_MISMATCH') bad('비밀번호가 맞지 않습니다.');
+      else bad(errText(r));
+    }).catch(function () { bad(ERR.NETWORK); });
+  }
+
+  /* =========================================================
+     상태 변경
+     ========================================================= */
+  function findItem(id) {
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
+    return null;
+  }
+  function applyItem(item) {
+    if (!item) return;
+    var found = false;
+    state.items = state.items.map(function (it) {
+      if (it.id === item.id) { found = true; return item; }
+      return it;
+    });
+    if (!found) state.items.push(item);
+    state.counts = computeCounts(state.items);
+    render();
+  }
+
+  function changeStatus(id, status, extra, onDone) {
+    var it = findItem(id);
+    if (!it) { toast('요청을 찾지 못했습니다. 새로고침해 주세요.', true); return; }
+    var body = Object.assign({ action: 'updateStatus', pin: state.pin, id: id, status: status }, extra || {});
+
+    var ok = function (item) {
+      applyItem(item);
+      if (onDone) onDone(item);
+    };
+    var fail = function (msg) { toast(msg, true); };
+
+    if (isDemo()) {
+      var now = nowStamp();
+      var next = Object.assign({}, it, extra || {}, {
+        status: status,
+        updated_at: now,
+        completed_at: status === '수리완료' ? (it.completed_at || now) : ''
+      });
+      if (status === '수리완료' && !('handler_note' in (extra || {}))) next.handler_note = it.handler_note || '';
+      var arr = demoRead().map(function (x) { return x.id === id ? next : x; });
+      demoWrite(arr);
+      setTimeout(function () { ok(next); }, 150);
+      return;
+    }
+    apiPostAt(scriptUrl(), body).then(function (r) {
+      if (r && r.ok === true && r.item) ok(r.item);
+      else fail(errText(r));
+    }).catch(function (e) {
+      fail(e && e.message === 'NO_URL' ? ERR.NO_URL : ERR.NETWORK);
+    });
+  }
+
+  function noteModal(kind, it) {
+    var isDone = kind === 'done';
+    var title = isDone ? '✅ 수리 완료 처리' : '🏢 BTL 의견 전달';
+    var sub = isDone
+      ? esc(it.location) + ' · ' + esc(it.description).slice(0, 80)
+      : esc(it.location) + ' — BTL(민간투자) 범위라 시설주무관이 직접 고치기 어려운 건을 전달합니다.';
+    var cur = isDone ? (it.handler_note || '') : (it.btl_opinion || '');
+    var placeholder = isDone
+      ? '예: 세면대 수전 교체 완료. 배관 누수 없음 확인.'
+      : '예: 외벽 방수층 균열 — BTL 유지관리 업체 점검 요청. 출입구 누수 위치 사진 첨부 필요.';
+    var label = isDone ? '처리 메모' : '전달 의견 / 사유';
+    openModal({
+      title: title,
+      sub: sub,
+      body: '<label class="label" for="noteInput">' + label + (isDone ? '<span class="opt">선택</span>' : '<span class="star">*</span>') + '</label>' +
+        '<textarea class="textarea" id="noteInput" maxlength="1000" placeholder="' + esc(placeholder) + '">' + esc(cur) + '</textarea>',
+      actions: [
+        { label: '취소', cls: 'ghost' },
+        { label: isDone ? '✅ 수리 완료로 저장' : '🏢 의견 전달', cls: 'primary', onClick: function () {
+          var val = ($('noteInput').value || '').trim();
+          if (!isDone && !val) { modalError('BTL에 전달할 의견을 적어 주세요.'); return; }
+          closeModal();
+          var extra = isDone ? { handler_note: val } : { btl_opinion: val };
+          changeStatus(it.id, isDone ? '수리완료' : 'BTL전달', extra, function () {
+            toast(isDone ? '수리 완료로 처리했습니다.' : 'BTL 의견을 전달 처리했습니다.');
+          });
+        } }
+      ]
+    });
+  }
+
+  function confirmModal(title, sub, okLabel, okCls, onOk) {
+    openModal({
+      title: title,
+      sub: sub,
+      actions: [
+        { label: '취소', cls: 'ghost' },
+        { label: okLabel, cls: okCls || 'primary', onClick: function () { closeModal(); onOk(); } }
+      ]
+    });
+  }
+
+  $('cards').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var act = b.getAttribute('data-act');
+    var it = findItem(id);
+    if (!it) return;
+
+    if (act === 'doing') {
+      changeStatus(id, '수리중', {}, function () { toast('수리중으로 바꿨습니다.'); });
+    } else if (act === 'done') {
+      noteModal('done', it);
+    } else if (act === 'editDone') {
+      noteModal('done', it);
+    } else if (act === 'btl') {
+      noteModal('btl', it);
+    } else if (act === 'editBtl') {
+      noteModal('btl', it);
+    } else if (act === 'reopen') {
+      confirmModal('↩ 접수대기로 되돌릴까요?', esc(it.location) + ' 요청을 다시 접수대기 상태로 돌립니다.', '되돌리기', '',
+        function () { changeStatus(id, '접수대기', {}, function () { toast('접수대기로 되돌렸습니다.'); }); });
+    } else if (act === 'del') {
+      confirmModal('🗑 요청을 삭제할까요?',
+        esc(it.id) + ' · ' + esc(it.location) + '<br>삭제하면 되돌릴 수 없습니다.', '삭제', 'danger', function () {
+          if (isDemo()) {
+            demoWrite(demoRead().filter(function (x) { return x.id !== id; }));
+            loadList({ silent: true });
+            toast('삭제했습니다.');
+            return;
+          }
+          apiPostAt(scriptUrl(), { action: 'delete', pin: state.pin, id: id }).then(function (r) {
+            if (r && r.ok === true) { loadList({ silent: true }); toast('삭제했습니다.'); }
+            else toast(errText(r), true);
+          }).catch(function () { toast(ERR.NETWORK, true); });
+        });
+    }
+  });
+
+  /* =========================================================
+     필터 · 검색 · 새로고침
+     ========================================================= */
+  $('filterChips').addEventListener('click', function (e) {
+    var b = e.target.closest('.fbtn');
+    if (!b) return;
+    state.filter = b.getAttribute('data-filter');
+    render();
+  });
+  var searchTimer = null;
+  $('search').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      state.q = $('search').value;
+      renderList();
+      renderMeta();
+    }, 160);
+  });
+  $('refreshBtn').addEventListener('click', function () { loadList(); toast('새로고침했습니다.'); });
+  $('errRetryBtn').addEventListener('click', function () { loadList(); });
+
+  /* =========================================================
+     CSV · 인쇄
+     ========================================================= */
+  function csvCell(v) {
+    var s = String(v === null || v === undefined ? '' : v);
+    if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  $('csvBtn').addEventListener('click', function () {
+    var rows = [['접수번호', '접수일시', '요청자', '소속/학년반', '고장 위치', '긴급도', '고장 내용', '상태', '처리 메모', 'BTL 의견', '완료일시']];
+    filtered().forEach(function (it) {
+      rows.push([it.id, fmtStampFull(it.created_at), it.requester, it.department, it.location, it.urgency,
+        it.description, it.status, it.handler_note, it.btl_opinion, it.completed_at ? fmtStampFull(it.completed_at) : '']);
+    });
+    var csv = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    var d = new Date();
+    var name = '만천초_시설수리_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.csv';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('CSV 파일을 내려받았습니다.');
+  });
+
+  function buildPrint() {
+    var arr = filtered();
+    var d = new Date();
+    var head = '<h1>만천초등학교 시설 수리 요청 현황</h1>' +
+      '<div class="pmeta">' + fmtDateOnly(d) + ' 기준 · ' + (state.filter === '전체' ? '전체' : state.filter) +
+      (state.q ? ' · 검색어 “' + esc(state.q) + '”' : '') + ' · ' + arr.length + '건</div>';
+    var rows = arr.map(function (it, i) {
+      var note = [];
+      if (it.handler_note) note.push('처리: ' + esc(it.handler_note));
+      if (it.btl_opinion) note.push('BTL: ' + esc(it.btl_opinion));
+      return '<tr>' +
+        '<td class="c">' + (i + 1) + '</td>' +
+        '<td class="c">' + esc(fmtStampFull(it.created_at)) + '</td>' +
+        '<td>' + esc(it.location) + '</td>' +
+        '<td>' + esc(it.requester) + (it.department ? '<br>' + esc(it.department) : '') + '</td>' +
+        '<td class="c">' + esc(it.urgency) + '</td>' +
+        '<td>' + esc(it.description).replace(/\n/g, '<br>') + '</td>' +
+        '<td class="c">' + esc(it.status) + '</td>' +
+        '<td>' + (note.join('<br>') || '-') + '</td>' +
+        '</tr>';
+    }).join('');
+    var table = '<table><colgroup>' +
+      '<col style="width:5%"><col style="width:13%"><col style="width:14%"><col style="width:10%">' +
+      '<col style="width:6%"><col style="width:26%"><col style="width:8%"><col style="width:18%">' +
+      '</colgroup><thead><tr>' +
+      '<th>No</th><th>접수일시</th><th>고장 위치</th><th>요청자</th><th>긴급</th><th>고장 내용</th><th>상태</th><th>처리 메모 / BTL 의견</th>' +
+      '</tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="c">해당 건 없음</td></tr>') + '</tbody></table>';
+    var foot = '<div class="foot-note"><span>만천초등학교 행정실</span><span>출력 ' + fmtStampFull(nowStamp()) + '</span></div>';
+    $('printArea').innerHTML = head + table + foot;
+  }
+  $('printBtn').addEventListener('click', function () {
+    buildPrint();
+    setTimeout(function () { window.print(); }, 60);
+  });
+  window.addEventListener('beforeprint', buildPrint);
+
+  /* =========================================================
+     설정
+     ========================================================= */
+  function openSettings() {
+    var cur = String(lsGet(LS.url, '') || '');
+    var demoNote = isDemo()
+      ? '<div class="banner demo" style="margin:0 0 12px"><span>🔌</span><div class="b-txt">지금은 <b>데모 모드</b>입니다. 주소를 넣으면 실제 시트에 저장됩니다.</div></div>'
+      : '<div class="banner" style="margin:0 0 12px;background:#f1fbf5;border-color:#b9e4c9;color:#166534"><span>✅</span><div class="b-txt"><b>시트에 연결되어 있습니다.</b></div></div>';
+    openModal({
+      title: '⚙️ 설정',
+      sub: '구글 시트(Apps Script 웹 앱) 주소를 연결합니다.',
+      body: demoNote +
+        '<label class="label" for="urlInput">Apps Script 웹 앱 주소 (.../exec)</label>' +
+        '<input class="input" id="urlInput" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cur) + '">' +
+        '<div class="steps" style="margin-top:12px">' +
+          '<b>연결 순서</b><ol>' +
+          '<li>시트 「만천초등학교 시설 수리 요청」 → 확장 프로그램 → Apps Script</li>' +
+          '<li>Code.gs 전체를 붙여넣고 저장 → 함수 <b>setup</b> 실행</li>' +
+          '<li>배포 → 새 배포 → 웹 앱 (실행: 나, 액세스: 모든 사용자)</li>' +
+          '<li>배포 주소(.../exec)를 위에 붙여넣고 저장</li>' +
+        '</ol></div>',
+      actions: [
+        { label: '닫기', cls: 'ghost' },
+        { label: '연결 테스트', cls: '', onClick: function () { testConnection(); } },
+        { label: '저장', cls: 'primary', onClick: function () { saveSettings(); } }
+      ]
+    });
+  }
+  function testConnection() {
+    var url = ($('urlInput').value || '').trim();
+    if (!url) { modalError('주소를 입력해 주세요.'); return; }
+    modalError('연결 확인 중…');
+    apiGetAt(url, { action: 'ping' }).then(function (r) {
+      if (r && r.ok === true) {
+        var e = $('modalErr');
+        e.hidden = false;
+        e.style.color = '#15803d';
+        e.textContent = '연결 성공 — 시트 「' + (r.sheet || 'requests') + '」 · ' + (r.count === undefined ? '' : r.count + '건');
+      } else {
+        var e2 = $('modalErr');
+        e2.style.color = '';
+        e2.textContent = '연결 실패 — ' + errText(r);
+      }
+    }).catch(function () {
+      var e3 = $('modalErr');
+      e3.style.color = '';
+      e3.textContent = '연결 실패 — 주소와 배포 권한(모든 사용자)을 확인해 주세요.';
+    });
+  }
+  function saveSettings() {
+    var url = ($('urlInput').value || '').trim();
+    if (url && !/^https?:\/\/[^\s]+\/exec$/.test(url)) {
+      modalError('배포 주소(.../exec)를 넣어 주세요. 예: https://script.google.com/macros/s/…/exec');
+      return;
+    }
+    if (url) lsSet(LS.url, url); else lsDel(LS.url);
+    closeModal();
+    toast(url ? '저장했습니다. 시트에서 목록을 불러옵니다.' : '데모 모드로 전환했습니다.');
+    loadList();
+  }
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('demoBannerBtn').addEventListener('click', openSettings);
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  function syncTopbarHeight() {
+    var h = document.querySelector('.topbar').offsetHeight;
+    document.documentElement.style.setProperty('--topbar-h', h + 'px');
+  }
+
+  function init() {
+    syncTopbarHeight();
+    window.addEventListener('resize', syncTopbarHeight);
+    renderLocChips();
+    restoreWho();
+    var savedPin = String(lsGet(LS.pin, '') || '');
+    if (savedPin) { state.handler = true; state.pin = savedPin; }
+    var tab = lsGet(LS.tab, 'request');
+    state.tab = tab === 'list' ? 'list' : 'request';
+    render();
+    setTab(state.tab);
+    loadList({ silent: true });
+
+    // 화면을 보고 있을 때만 2분마다 조용히 새로고침
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      if (!$('modal').hidden) return;
+      if (state.tab !== 'list') return;
+      loadList({ silent: true });
+    }, 120000);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
