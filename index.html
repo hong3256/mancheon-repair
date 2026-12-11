@@ -188,6 +188,55 @@
   }
   .banner[hidden]{display:none;}
 
+  /* ---------- 자동 새로고침 안내 ---------- */
+  .autosync{
+    display:flex; align-items:center; justify-content:flex-end; gap:6px;
+    margin:2px 2px 9px; min-height:15px;
+    font-size:11px; font-weight:600; color:#93A2B8; letter-spacing:-.01em;
+  }
+  .autosync .live{
+    width:6px; height:6px; border-radius:999px; flex:none;
+    background:var(--lime); box-shadow:0 0 0 3px rgba(158,208,26,.15);
+  }
+  .autosync b{font-weight:700; color:#7B8BA3; font-variant-numeric:tabular-nums;}
+
+  /* ---------- 새 요청 알림 팝업 ---------- */
+  .notif .modal-box h3{font-size:16.5px; line-height:1.35; align-items:center;}
+  .notif .nt-bell{
+    width:34px; height:34px; flex:none; border-radius:11px; display:grid; place-items:center;
+    font-size:17px; line-height:1; margin-right:1px;
+    background:linear-gradient(150deg,#F5FBDF,#E6F5BC);
+    box-shadow:inset 0 0 0 1px rgba(121,165,19,.18);
+  }
+  .notif .nt-h{min-width:0;}
+  .notif-list{
+    display:flex; flex-direction:column; gap:9px;
+    max-height:min(46vh,360px); overflow:auto; -webkit-overflow-scrolling:touch;
+  }
+  .notif-item{
+    border:1px solid #E1E9F5; border-radius:15px; padding:12px 13px;
+    background:linear-gradient(180deg,#FBFDFF,#F6FAFF);
+    box-shadow:0 1px 2px rgba(11,21,38,.03);
+  }
+  .nt-top{display:flex; align-items:center; gap:7px; margin-bottom:6px;}
+  .nt-loc{
+    flex:1; min-width:0; font-size:14px; font-weight:800; color:var(--ink); letter-spacing:-.03em;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .nt-top .badge{flex:none;}
+  .nt-meta{display:flex; flex-wrap:wrap; align-items:center; gap:3px 10px; font-size:12px; font-weight:600; color:var(--ink-2);}
+  .nt-meta .meta-item,.nt-meta .meta-link{font-size:12px;}
+  .nt-desc{
+    margin:7px 0 0; font-size:12.5px; line-height:1.55; color:#33425A; white-space:pre-line;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .nt-foot{display:flex; align-items:center; gap:5px; margin-top:8px; font-size:11px; font-weight:600; color:var(--ink-3);}
+  .nt-foot .ic{width:12px; height:12px;}
+  .nt-foot .nt-id{
+    margin-left:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10.5px;
+    letter-spacing:0; color:#A9B6C8;
+  }
+
   /* ---------- 카드 공통 ---------- */
   .card{
     position:relative;
@@ -874,6 +923,10 @@
   </nav>
 
   <main>
+    <div class="autosync" id="autoSync">
+      <span class="live" aria-hidden="true"></span>
+      <span id="autoSyncText">5분마다 자동 새로고침</span>
+    </div>
     <div class="banner demo" id="demoBanner" hidden>
       <span class="ic" data-ic="plug"></span>
       <div class="b-txt"><b>데모 모드</b> — 시트에 연결하기 전이라 이 기기에만 저장됩니다. 교직원들이 같이 쓰려면 설정에서 Apps Script 주소를 넣어 주세요.</div>
@@ -1006,6 +1059,18 @@
     <div id="modalBody"></div>
     <div class="modal-err" id="modalErr" hidden></div>
     <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="modal notif" id="newReqModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="newReqTitle" aria-describedby="newReqSub">
+    <h3><span class="nt-bell" aria-hidden="true">🔔</span><span class="nt-h" id="newReqTitle">새 시설 수리 요청이 접수되었습니다</span></h3>
+    <p class="sub" id="newReqSub"></p>
+    <div class="notif-list" id="newReqBody"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" id="newReqClose">닫기</button>
+      <button class="btn primary" type="button" id="newReqGo">접수 현황 보기</button>
+    </div>
   </div>
 </div>
 
@@ -1269,7 +1334,8 @@
     absentBusy: false,
     loading: false,
     lastError: '',
-    tab: 'request'
+    tab: 'request',
+    lastLoadedAt: null
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -1358,6 +1424,12 @@
   function closeModal() {
     $('modal').hidden = true;
     modalState = null;
+    // 미뤄 둔 새 요청 알림이 있으면 이 창을 닫은 뒤에 띄운다.
+    if (pendingNew.length) {
+      var queued = pendingNew.slice();
+      pendingNew = [];
+      setTimeout(function () { showNewRequests(queued); }, 80);
+    }
   }
   function modalError(msg) {
     var e = $('modalErr');
@@ -1370,6 +1442,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (!$('newReqModal').hidden) { closeNewReq(); return; }
       if (!$('modal').hidden && !(modalState && modalState.blocking)) closeModal();
     }
   });
@@ -1486,6 +1559,7 @@
       state.absent = String(lsGet(LS.absent, '') || '') === 'true';
       state.lastError = '';
       render();
+      afterItemsLoaded();
       return Promise.resolve();
     }
     var seq = ++listSeq;
@@ -1506,6 +1580,7 @@
       state.lastError = '';
       showErrBanner('');
       render();
+      afterItemsLoaded();
     }).catch(function (e) {
       if (seq !== listSeq) return;
       state.loading = false;
@@ -1855,6 +1930,120 @@
   }
 
   /* =========================================================
+     5분 자동 새로고침 · 담당자 새 요청 알림
+     ========================================================= */
+  var AUTO_REFRESH_MS = 300000;   // 5분마다 조용히 목록·부재중 상태만 다시 받아 온다
+  var knownIds = null;            // 직전까지 알고 있던 접수번호 — 새 요청 판별 기준
+  var pendingNew = [];            // 다른 창(설정·비밀번호)이 떠 있어 미뤄 둔 알림
+  var newReqItems = [];           // 지금 팝업에 보여 주는 새 요청
+  var selfBusy = false;           // 이 기기에서 등록을 보내는 중(자기 요청을 새 요청으로 오인하지 않도록)
+  var autoTimer = null;
+
+  function renderAutoSync() {
+    var t = $('autoSyncText');
+    if (!t) return;
+    t.innerHTML = '5분마다 자동 새로고침' +
+      (state.lastLoadedAt
+        ? ' · <b>마지막 갱신 ' + pad(state.lastLoadedAt.getHours()) + ':' + pad(state.lastLoadedAt.getMinutes()) + '</b>'
+        : '');
+  }
+
+  function notifItemHtml(it) {
+    var h = [];
+    h.push('<article class="notif-item">');
+    h.push('<div class="nt-top"><span class="nt-loc">' + esc(it.location || '(위치 미입력)') + '</span>');
+    if (it.urgency === '긴급') h.push('<span class="badge urgent">' + ic('alert') + '긴급</span>');
+    h.push('</div>');
+    h.push('<div class="nt-meta"><span class="meta-item">' + ic('user') +
+      '<span><b>' + esc(it.requester || '') + '</b>' + (it.department ? ' · ' + esc(it.department) : '') + '</span></span>');
+    var c = contactHtml(it.contact);
+    if (c) h.push(c);
+    h.push('</div>');
+    h.push('<p class="nt-desc">' + esc(it.description || '') + '</p>');
+    h.push('<div class="nt-foot">' + ic('clock') + esc(fmtWhen(it.created_at)) + ' 접수' +
+      '<span class="nt-id">' + esc(it.id) + '</span></div>');
+    h.push('</article>');
+    return h.join('');
+  }
+
+  function renderNewReq() {
+    var n = newReqItems.length;
+    $('newReqSub').textContent = n === 1
+      ? '방금 접수되었습니다. 내용을 확인해 주세요.'
+      : '새 요청 ' + n + '건이 한꺼번에 접수되었습니다. 내용을 확인해 주세요.';
+    $('newReqBody').innerHTML = newReqItems.map(notifItemHtml).join('');
+  }
+
+  // 새 요청 팝업 — 이미 떠 있으면 건수를 합쳐 다시 그린다.
+  function showNewRequests(items) {
+    if (!items || !items.length) return;
+    var byId = {};
+    newReqItems.concat(items).forEach(function (it) { if (it && it.id) byId[it.id] = it; });
+    newReqItems = Object.keys(byId).map(function (k) { return byId[k]; });
+    newReqItems.sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    renderNewReq();
+    $('newReqModal').hidden = false;
+    try { $('newReqGo').focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function closeNewReq() {
+    $('newReqModal').hidden = true;
+    newReqItems = [];
+  }
+
+  // '접수 현황 보기' — 팝업을 닫고 담당자 접수 현황에서 새 요청 카드로 이동한다.
+  function goToNewRequests() {
+    var ids = newReqItems.map(function (it) { return it.id; });
+    closeNewReq();
+    if (!isAdmin()) { askPin(); return; }
+    state.filter = '전체';
+    state.q = '';
+    $('search').value = '';
+    setTab('list');
+    var tries = 0;
+    (function waitCard() {
+      var card = ids.length ? document.getElementById('card-' + ids[0]) : null;
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.style.outline = '3px solid rgba(15,61,145,.28)';
+        setTimeout(function () { card.style.outline = ''; }, 1800);
+        return;
+      }
+      if (++tries < 25) setTimeout(waitCard, 120);
+    })();
+  }
+
+  $('newReqClose').addEventListener('click', closeNewReq);
+  $('newReqGo').addEventListener('click', goToNewRequests);
+  $('newReqModal').addEventListener('click', function (e) {
+    if (e.target === $('newReqModal')) closeNewReq();
+  });
+
+  // 목록을 새로 받아 온 뒤: 갱신 시각 표시 + (담당자 모드) 새 요청 감지
+  function afterItemsLoaded() {
+    state.lastLoadedAt = new Date();
+    renderAutoSync();
+    var prev = knownIds;
+    // 내 등록이 끝나기 전(아직 이 기기 요청으로 기억되기 전)에는 판단을 미룬다.
+    // 기준(knownIds)을 그대로 두어 다음 새로고침에서 다시 견준다.
+    if (prev !== null && selfBusy) return;
+    knownIds = state.items.map(function (it) { return it.id; });
+    if (prev === null) return;          // 첫 로드 — 이 목록을 기준으로만 기억한다
+    if (!isAdmin()) return;             // 잠금 상태(일반 교직원)에서는 알리지 않는다
+    var mine = myIds();
+    var fresh = state.items.filter(function (it) {
+      return prev.indexOf(it.id) < 0 && mine.indexOf(it.id) < 0;
+    });
+    if (!fresh.length) return;
+    if (!$('modal').hidden) {           // 설정·비밀번호 창이 떠 있으면 닫힌 뒤에 알린다
+      pendingNew = pendingNew.concat(fresh);
+      return;
+    }
+    showNewRequests(fresh.concat(pendingNew));
+    pendingNew = [];
+  }
+
+  /* =========================================================
      탭
      ========================================================= */
   function setTab(name) {
@@ -2063,12 +2252,14 @@
     var btn = $('submitBtn');
     btn.disabled = true;
     btn.innerHTML = '보내는 중…';
+    selfBusy = true;
 
     var done = function (item) {
       btn.disabled = false;
       btn.innerHTML = ic('send') + '수리 요청 등록';
       rememberWho(payload.requester, payload.department, payload.contact);
       rememberMyId(item.id);
+      selfBusy = false;
       $('successId').textContent = item.id;
       $('successBox').hidden = false;
       $('fDesc').value = '';
@@ -2084,6 +2275,7 @@
     var fail = function (msg) {
       btn.disabled = false;
       btn.innerHTML = ic('send') + '수리 요청 등록';
+      selfBusy = false;
       toast(msg, true);
     };
 
@@ -2592,14 +2784,15 @@
     setTab(state.tab);
     loadList({ silent: true });
 
-    // 화면을 보고 있을 때만 2분마다 조용히 새로고침
-    // (잠금 상태에서는 본인 요청의 처리 결과가 바뀌는 걸 바로 볼 수 있게 계속 받아 온다)
-    setInterval(function () {
+    // 화면을 보고 있을 때 5분마다 조용히 새로고침
+    // — 입력 중인 폼은 건드리지 않고 목록·부재중 상태만 갱신하며,
+    //   담당자 모드에서는 새로 들어온 요청을 팝업으로 알린다.
+    clearInterval(autoTimer);
+    autoTimer = setInterval(function () {
       if (document.visibilityState !== 'visible') return;
-      if (!$('modal').hidden) return;
-      if (isAdmin() && state.tab !== 'list') return;
       loadList({ silent: true });
-    }, 120000);
+    }, AUTO_REFRESH_MS);
+    renderAutoSync();
   }
   init();
 })();
