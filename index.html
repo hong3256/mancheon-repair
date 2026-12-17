@@ -1428,6 +1428,8 @@
   }
   function closeModal() {
     $('modal').hidden = true;
+    $('modalBody').innerHTML = '';
+    $('modalActions').innerHTML = '';
     modalState = null;
     // 미뤄 둔 새 요청 알림이 있으면 이 창을 닫은 뒤에 띄운다.
     if (pendingNew.length) {
@@ -2361,7 +2363,7 @@
 
   // 담당자 비밀번호 입력창 — 헤더 버튼과 '접수 현황' 탭이 함께 쓴다.
   function askPin() {
-    if (document.getElementById('pinInput')) return;   // 이미 떠 있음
+    if (!$('modal').hidden && document.getElementById('pinInput')) return;   // 이미 떠 있음
     openModal({
       title: ic('lock') + '담당자 모드',
       sub: '시설 담당자 비밀번호를 입력하면 전체 접수 현황과 처리 버튼이 나타납니다.',
