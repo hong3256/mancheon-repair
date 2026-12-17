@@ -626,13 +626,18 @@
   }
   #absentBtn.absent-back:hover{background:#DCF3E5;}
   /* 수리 요청 등록 제목 옆 빨간 안내 — 부재중일 때만 보인다 */
+  @keyframes absentBlink{
+    0%, 100%{ opacity:1; box-shadow:0 0 0 0 rgba(220,38,38,.28); transform:scale(1); }
+    50%{ opacity:.22; box-shadow:0 0 0 6px rgba(220,38,38,0); transform:scale(.99); }
+  }
   .absent-note{
     flex:0 1 auto; max-width:100%;
     color:var(--danger); font-size:12.5px; font-weight:800; line-height:1.45; letter-spacing:-.02em;
-    background:linear-gradient(180deg,#FFF7F7,#FEF1F1); border:1px solid #F8D2D2; border-radius:10px;
+    background:linear-gradient(180deg,#FFF7F7,#FEF1F1); border:1.5px solid #F29B9B; border-radius:10px;
     padding:4px 9px; word-break:keep-all;
+    animation:absentBlink 1.15s ease-in-out infinite;
   }
-  .absent-note[hidden]{display:none !important;}
+  .absent-note[hidden]{display:none !important; animation:none;}
 
   /* ---------- 요청 카드 ---------- */
   .req{
